@@ -1,0 +1,13 @@
+
+# Datos de secuenciación
+*.fastq
+*.fastq.gz
+
+# Archivos de alineamiento
+*.sam
+*.bam
+*.bai
+
+# Archivos temporales de R
+.Rhistory
+.RData
