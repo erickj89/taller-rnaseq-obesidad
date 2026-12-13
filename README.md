@@ -1,17 +1,48 @@
 
-# Análisis RNA-seq de genes relacionados con la obesidad
+# Análisis comparativo de RNA-seq: genes relacionados con la obesidad
 
 ## Objetivo
-Identificar genes diferencialmente expresados entre individuos Obeso 1 y Normopeso mediante RNA-seq.
 
-## Muestras
-- Obeso 1: Abraham Simpson y Homer Simpson.
-- Normopeso: Bart Simpson, Lisa Simpson y Maggie Simpson.
+Comparar diferentes estrategias de procesamiento y análisis de datos RNA-seq para estudiar cómo las herramientas bioinformáticas, el tratamiento de las lecturas y las decisiones estadísticas influyen en la identificación de genes diferencialmente expresados.
 
-## Metodología
-1. Control de calidad: FastQC y MultiQC.
-2. Preprocesamiento: fastp, si es necesario.
-3. Cuantificación de transcritos: Salmon.
-4. Agrupación por gen: tximport.
-5. Expresión diferencial: DESeq2.
-6. Visualización e interpretación biológica.
+## Datos analizados
+
+Se utilizaron datos simulados correspondientes a cinco individuos:
+
+- **Obeso 1:** Abraham Simpson y Homer Simpson.
+- **Normopeso:** Bart Simpson, Lisa Simpson y Maggie Simpson.
+
+La referencia contiene 706 transcritos correspondientes a 37 genes.
+
+## Metodologías
+
+### [Método 1: Salmon + tximport + DESeq2](metodo_1/)
+
+Cuantificación mediante Salmon, análisis con DESeq2, comprobación y reconstrucción de FASTQ, y evaluación de diferentes configuraciones estadísticas.
+
+### Método 2: BWA + SAMtools + DESeq2
+
+Alineamiento de lecturas, cuantificación por gen y análisis de expresión diferencial.
+
+### Método 3: Trimmomatic + Salmon + edgeR
+
+Preprocesamiento de lecturas, cuantificación de transcritos y análisis de expresión diferencial mediante edgeR.
+
+## Análisis comparativo
+
+Se estudiarán las diferencias relacionadas con:
+
+- El procesamiento y la validación de los FASTQ.
+- Las herramientas de alineamiento y cuantificación.
+- La normalización de los datos.
+- Los métodos estadísticos y sus parámetros.
+- Los genes diferencialmente expresados identificados.
+
+Cada metodología conserva sus propios scripts, resultados y documentación para facilitar su reproducción y comparación.
+
+## Organización
+
+- `metodo_1/`: análisis Salmon + DESeq2.
+- `metodo_2/`: análisis BWA + DESeq2.
+- `metodo_3/`: análisis Salmon + edgeR.
+- `comparacion/`: análisis conjunto de las diferencias metodológicas y estadísticas.
