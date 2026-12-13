@@ -1,3 +1,5 @@
+> **Alcance:** interpretación y enriquecimiento del análisis inicial de 3 genes, anterior a la reconstrucción de los FASTQ. Los resultados corregidos están descritos por separado en [reanalisis_fastq_corregidos.md](reanalisis_fastq_corregidos.md).
+
 # Interpretación biológica y enriquecimiento funcional
 
 ## 1. Interpretación de los genes significativos
@@ -27,7 +29,7 @@ Herramienta: gprofiler2 (R).
 - Corrección estadística: FDR.
 - Umbral de significación: p ajustado < 0.05.
 
-Código reproducible: scripts/enriquecimiento.R
+Código reproducible: metodo_1/scripts/enriquecimiento.R
 
 ## 3. Resultados
 

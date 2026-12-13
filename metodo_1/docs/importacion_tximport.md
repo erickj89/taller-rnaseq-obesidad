@@ -1,3 +1,5 @@
+> **Análisis inicial:** estos archivos proceden de los FASTQ originales, antes de detectar y corregir la incidencia R1/R2. La nueva importación se documenta en [reanalisis_fastq_corregidos.md](reanalisis_fastq_corregidos.md).
+
 # Importación y agrupación por gen con tximport
 
 ## Herramienta
@@ -14,7 +16,7 @@ Archivo Transcrito_a_Gen.tsv para relacionar transcritos con genes.
 4. Ejecutar tximport para agrupar los transcritos por gen.
 5. Verificar y guardar la matriz obtenida.
 
-Código reproducible: scripts/tximport.R
+Código reproducible: metodo_1/scripts/tximport.R
 
 ## Resultados
 Matriz de 37 genes y 5 muestras.

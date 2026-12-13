@@ -1,3 +1,5 @@
+> **Figuras del análisis inicial:** representan el resultado de 3 genes obtenido antes de corregir las parejas FASTQ. Las figuras corregidas están en [reanalisis_fastq_corregidos.md](reanalisis_fastq_corregidos.md).
+
 # Visualización de resultados RNA-seq
 
 ## Comparación
@@ -40,4 +42,4 @@ LEP y NTRK2 presentan menor expresión en Obeso 1.
 Los datos son simulados y las diferencias deben
 interpretarse considerando el tamaño muestral.
 
-Código reproducible: scripts/visualizaciones.R
+Código reproducible: metodo_1/scripts/visualizaciones.R

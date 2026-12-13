@@ -43,3 +43,5 @@ con el transcriptoma de referencia utilizado.
 
 La cuantificación produjo cinco archivos quant.sf,
 que servirán como entrada para tximport.
+
+**Alcance del resultado inicial:** estos porcentajes describen la asignación de Salmon, **no** verifican que los FASTQ R1/R2 estuvieran sincronizados. La incidencia se detectó después: [comprobaciones_python_fastq.md](comprobaciones_python_fastq.md).

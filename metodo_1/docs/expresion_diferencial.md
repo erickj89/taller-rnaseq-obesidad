@@ -1,3 +1,5 @@
+> **Resultado inicial (antes de verificar R1/R2).** El análisis corregido y las pruebas posteriores están documentados por separado en [reanalisis_fastq_corregidos.md](reanalisis_fastq_corregidos.md) y [pruebas_sensibilidad_deseq2.md](pruebas_sensibilidad_deseq2.md).
+
 # Análisis de expresión diferencial con DESeq2
 
 ## Comparación
@@ -11,7 +13,7 @@ Obeso 1 (Abraham y Homer) vs. Normopeso (Bart, Lisa y Maggie).
 - Normalización realizada por DESeq2.
 - Criterio de significación: padj < 0.05.
 
-Código reproducible: scripts/deseq2.R
+Código reproducible: [metodo_1/scripts/DESeq2.R](../scripts/DESeq2.R)
 
 ## Resultados
 Se analizaron 37 genes y se identificaron 3 significativos.

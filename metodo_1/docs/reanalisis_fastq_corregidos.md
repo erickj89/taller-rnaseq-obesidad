@@ -79,3 +79,7 @@ LEPR fue el único gen estadísticamente significativo.
 
 Los análisis originales se conservan para documentar
 las diferencias metodológicas y sus consecuencias.
+
+## 9. Código y controles de reproducibilidad
+
+Los comandos Python originales y las salidas de la reconstrucción se conservaron y organizaron en [comprobaciones_python_fastq.md](comprobaciones_python_fastq.md). Los scripts ejecutables están en [`01_comprobar_fastq.py`](../scripts/01_comprobar_fastq.py) y [`02_reconstruir_fastq.py`](../scripts/02_reconstruir_fastq.py); la nueva cuantificación en [`03_cuantificar_salmon_corregido.sh`](../scripts/03_cuantificar_salmon_corregido.sh). Las pruebas adicionales de dispersión y entrada de recuentos en DESeq2 se registran **separadamente** en [pruebas_sensibilidad_deseq2.md](pruebas_sensibilidad_deseq2.md).
