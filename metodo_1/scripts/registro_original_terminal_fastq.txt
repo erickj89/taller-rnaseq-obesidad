@@ -1,0 +1,192 @@
+cd "/home/erick-fernandez/Secuenciacion y omicas/Act_Grupal/mubio03_act2/TallerGrupal_Ficheros/Fastqs"
+
+python3 - <<'PY'
+import gzip
+from collections import defaultdict, Counter
+
+muestras = ["AbrahamSimpson", "HomerSimpson", "BartSimpson",
+            "LisaSimpson", "MaggieSimpson"]
+
+for muestra in muestras:
+    lecturas = defaultdict(list)
+
+    for extremo in (1, 2):
+        with gzip.open(f"{muestra}_R{extremo}.fastq.gz", "rt") as f:
+            while True:
+                cabecera = f.readline()
+                if not cabecera:
+                    break
+                f.readline()
+                f.readline()
+                f.readline()
+
+                nombre = cabecera.split()[0]
+                identificador = nombre.removesuffix("/1").removesuffix("/2")
+                tipo = nombre[-2:] if nombre.endswith(("/1", "/2")) else "?"
+                lecturas[identificador].append(tipo)
+
+    recuperables = sum(Counter(v) == Counter(["/1", "/2"])
+                       for v in lecturas.values())
+
+    print(f"{muestra}: {recuperables} parejas recuperables "
+          f"de {len(lecturas)} identificadores")
+PY
+
+AbrahamSimpson: 1128 parejas recuperables de 1256 identificadores
+HomerSimpson: 1128 parejas recuperables de 1256 identificadores
+BartSimpson: 1136 parejas recuperables de 1264 identificadores
+LisaSimpson: 1128 parejas recuperables de 1256 identificadores
+MaggieSimpson: 1136 parejas recuperables de 1264 identificadores
+
+
+python3 - <<'PY'
+import gzip
+from collections import defaultdict, Counter
+
+for muestra in ["AbrahamSimpson", "HomerSimpson", "BartSimpson",
+                "LisaSimpson", "MaggieSimpson"]:
+    ids = defaultdict(Counter)
+
+    for r in (1, 2):
+        with gzip.open(f"{muestra}_R{r}.fastq.gz", "rt") as f:
+            for i, linea in enumerate(f):
+                if i % 4 == 0:
+                    nombre = linea.split()[0]
+                    if nombre.endswith(("/1", "/2")):
+                        ids[nombre[:-2]][nombre[-2:]] += 1
+
+    patrones = Counter((c["/1"], c["/2"]) for c in ids.values())
+    print(muestra, dict(patrones))
+PY
+
+AbrahamSimpson {(1, 1): 1128, (1, 2): 64, (2, 1): 64}
+HomerSimpson {(1, 1): 1128, (1, 2): 64, (2, 1): 64}
+BartSimpson {(1, 1): 1136, (1, 2): 64, (2, 1): 64}
+LisaSimpson {(1, 1): 1128, (1, 2): 64, (2, 1): 64}
+MaggieSimpson {(1, 1): 1136, (1, 2): 64, (2, 1): 64}
+
+
+python3 - <<'PY'
+import gzip
+from collections import defaultdict
+
+for muestra in ["AbrahamSimpson", "HomerSimpson", "BartSimpson",
+                "LisaSimpson", "MaggieSimpson"]:
+    lecturas = defaultdict(list)
+
+    for r in (1, 2):
+        with gzip.open(f"{muestra}_R{r}.fastq.gz", "rt") as f:
+            while cabecera := f.readline():
+                secuencia = f.readline().strip()
+                f.readline()
+                calidad = f.readline().strip()
+                nombre = cabecera.split()[0]
+                lecturas[nombre].append((secuencia, calidad))
+
+    repetidas = [v for v in lecturas.values() if len(v) > 1]
+
+    iguales = sum(len(set(v)) == 1 for v in repetidas)
+    diferentes = sum(len(set(v)) > 1 for v in repetidas)
+
+    print(f"{muestra}: idénticas={iguales}, diferentes={diferentes}")
+PY
+
+AbrahamSimpson: idénticas=128, diferentes=0
+HomerSimpson: idénticas=128, diferentes=0
+BartSimpson: idénticas=128, diferentes=0
+LisaSimpson: idénticas=128, diferentes=0
+MaggieSimpson: idénticas=128, diferentes=0
+
+
+python3 - <<'PY'
+import gzip
+from pathlib import Path
+
+salida = Path.home() / "taller-rnaseq-obesidad/resultados/fastq_corregidos"
+salida.mkdir(parents=True, exist_ok=True)
+
+for muestra in ["AbrahamSimpson", "HomerSimpson", "BartSimpson",
+                "LisaSimpson", "MaggieSimpson"]:
+    lecturas = {}
+
+    for r in (1, 2):
+        with gzip.open(f"{muestra}_R{r}.fastq.gz", "rt") as f:
+            while cabecera := f.readline():
+                secuencia = f.readline()
+                separador = f.readline()
+                calidad = f.readline()
+
+                assert separador.startswith("+") and calidad
+                nombre = cabecera.split()[0]
+                assert nombre.endswith(("/1", "/2"))
+
+                identificador = nombre[:-2]
+                extremo = nombre[-2:]
+
+                pareja = lecturas.setdefault(identificador, {})
+                registro = (cabecera, secuencia, separador, calidad)
+
+                if extremo in pareja:
+                    anterior = pareja[extremo]
+                    assert anterior[1] == secuencia and anterior[3] == calidad
+                else:
+                    pareja[extremo] = registro
+
+    assert all(set(v) == {"/1", "/2"} for v in lecturas.values())
+
+    for r in (1, 2):
+        with gzip.open(salida / f"{muestra}_R{r}.fastq.gz", "wt") as f:
+            for pareja in lecturas.values():
+                f.writelines(pareja[f"/{r}"])
+
+    print(f"{muestra}: {len(lecturas)} parejas reconstruidas")
+PY
+
+AbrahamSimpson: 1256 parejas reconstruidas
+HomerSimpson: 1256 parejas reconstruidas
+BartSimpson: 1264 parejas reconstruidas
+LisaSimpson: 1256 parejas reconstruidas
+MaggieSimpson: 1264 parejas reconstruidas
+
+
+cd ~/taller-rnaseq-obesidad/resultados/fastq_corregidos
+
+python3 - <<'PY'
+import gzip
+
+for m in ["AbrahamSimpson", "HomerSimpson", "BartSimpson",
+          "LisaSimpson", "MaggieSimpson"]:
+    ids = []
+    for r in (1, 2):
+        with gzip.open(f"{m}_R{r}.fastq.gz", "rt") as f:
+            nombres = [line.split()[0].removesuffix(f"/{r}")
+                       for i, line in enumerate(f) if i % 4 == 0]
+            ids.append(nombres)
+
+    print(f"{m}: {'OK' if ids[0] == ids[1] else 'ERROR'} - {len(ids[0])} parejas")
+PY
+
+AbrahamSimpson: OK - 1256 parejas
+HomerSimpson: OK - 1256 parejas
+BartSimpson: OK - 1264 parejas
+LisaSimpson: OK - 1256 parejas
+MaggieSimpson: OK - 1264 parejas
+
+
+repetir cuantificación con Salmon
+
+conda activate salmon
+cd ~/taller-rnaseq-obesidad
+
+for muestra in AbrahamSimpson HomerSimpson BartSimpson LisaSimpson MaggieSimpson
+do
+  salmon quant \
+    -i "/home/erick-fernandez/Secuenciacion y omicas/Act_Grupal/mubio03_act2/TallerGrupal_Ficheros/indice_salmon" \
+    -l A \
+    -1 resultados/fastq_corregidos/${muestra}_R1.fastq.gz \
+    -2 resultados/fastq_corregidos/${muestra}_R2.fastq.gz \
+    -p 4 \
+    -o resultados/salmon_corregido/$muestra || break
+done
+
+
