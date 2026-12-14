@@ -20,7 +20,7 @@ La referencia contiene 706 transcritos correspondientes a 37 genes.
 
 Cuantificación mediante Salmon, análisis con DESeq2, comprobación y reconstrucción de FASTQ, y evaluación de diferentes configuraciones estadísticas.
 
-### Método 2: BWA + SAMtools + DESeq2
+### [Método 2: BWA + SAMtools + DESeq2](metodo_2/)
 
 Alineamiento de lecturas, cuantificación por gen y análisis de expresión diferencial.
 
