@@ -15,7 +15,14 @@
 ![Contenido GC por secuencia](figuras/fastqc_per_sequence_gc_content_plot.png)
 
 ---
+## Ejecución del control de calidad crudo
 
+Se evalúa la calidad de los archivos FASTQ originales en `00_inputs/Fastqs/` mediante **FastQC** y se agregan todos los resultados en un informe conjunto con **MultiQC**:
+
+```bash
+fastqc 00_inputs/Fastqs/{AbrahamSimpson,HomerSimpson,MaggieSimpson,BartSimpson,LisaSimpson}_{R1,R2}.fastq.gz --outdir 01_qc_raw/
+multiqc 01_qc_raw/ -o 01_qc_raw/
+```
 ## Interpretación de resultados
 
 En conjunto, las 5 muestras presentan un perfil técnico **muy limpio, estable y homogéneo** entre individuos y entre lecturas *forward* (`R1`) y *reverse* (`R2`):
