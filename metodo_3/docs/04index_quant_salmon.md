@@ -1,4 +1,4 @@
-## 4. Indexación y cuantificación de transcritos con Salmon (`03_salmon_index/` y `04_salmon_quant/`)
+## 4. Indexación y cuantificación de transcritos con Salmon 
 
 Una vez validadas las lecturas filtradas tras Trimmomatic, se procede a la pseudoalineación y estimación de abundancias a nivel de transcrito mediante **Salmon** en modo *paired-end*.
 
