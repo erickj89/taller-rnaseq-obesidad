@@ -24,9 +24,10 @@ El flujo se organiza en cinco etapas secuenciales, desde las lecturas crudas *pa
 
 La documentación detallada de cada etapa y decisión se encuentra en [`docs/`](docs/):
 
-- [Control de calidad de los datos crudos](docs/)
-- [Control de calidad post-recorte](docs/)
-- [Indexación y cuantificación de transcritos con Salmon](docs/)
+- [Control de calidad de los datos crudos](docs/01qc_raw.md)
+- [Recorte de secuencias con Trimmomatic](docs/02trimmomatic.md)
+- [Control de calidad post-recorte](docs/03qc_post_trimm.md)
+- [Indexación y cuantificación de transcritos con Salmon](docs/04index_quant_salmon.md)
 - [Importación con tximport y normalización TMM](docs/)
 - [Expresión diferencial con edgeR](docs/)
 - [Visualizaciones e interpretación biológica](docs/)
