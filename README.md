@@ -24,7 +24,7 @@ Cuantificación mediante Salmon, análisis con DESeq2, comprobación y reconstru
 
 Alineamiento de lecturas, cuantificación por gen y análisis de expresión diferencial.
 
-### Método 3: Trimmomatic + Salmon + edgeR
+### [Método 3: Trimmomatic + Salmon + edgeR](metodo_3/)
 
 Preprocesamiento de lecturas, cuantificación de transcritos y análisis de expresión diferencial mediante edgeR.
 
