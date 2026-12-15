@@ -1,7 +1,5 @@
 # Método 3: Salmon + tximport + edgeR
 
-> **Rama de trabajo:** Este método se desarrolla en una rama independiente del repositorio para aislar los scripts, parámetros y resultados intermedios sin interferir con el resto del pipeline común ni con otros métodos.
-
 ## Objetivo
 
 Documentar de forma reproducible el flujo de cuantificación de transcritos y análisis de expresión diferencial mediante **Salmon**, **tximport** y **edgeR**, evaluando cómo influyen el control de calidad/limpieza de lecturas FASTQ, la agregación a nivel génico y las decisiones de modelado estadístico en los genes diferencialmente expresados (DEGs).
