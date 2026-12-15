@@ -1,0 +1,358 @@
+---
+title: "Análisis de expresión diferencial: Obeso 1 frente a Normopeso"
+subtitle: "Actividad 2 · RNA-seq de genes relacionados con la obesidad"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    theme: flatly
+    code_folding: show
+---
+
+```{r setup, include = FALSE}
+# Carpeta de trabajo para todos los bloques del documento.
+# En R Markdown no se usa setwd(): cada bloque vuelve a la carpeta del .Rmd,
+# así que la carpeta se fija aquí para todo el documento.
+knitr::opts_knit$set(root.dir = "C:/Users/iriam/Documents/Actividad_R")
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE,
+                      fig.align = "center", fig.width = 7, fig.height = 5)
+```
+
+# Introducción
+
+Este documento contiene el análisis estadístico realizado en R a partir de la **matriz de conteos** generada en WSL (37 genes × 5 muestras). Se comparan las muestras del grupo **Obeso 1** (Abraham y Homer) con las del grupo **Normopeso** (Bart, Lisa y Maggie), que actúa como referencia.
+
+- **Entrada:** `Counts/matriz_conteos.tsv` y `Design.csv`.
+- **Salida:** carpeta `Resultados/`, con las tablas (.csv) y las figuras (.png).
+
+# Instalación de paquetes
+
+Solo hace falta la primera vez. El bloque está marcado con `eval = FALSE`, así que no se ejecuta al generar el documento.
+
+```{r instalar, eval = FALSE}
+install.packages(c("BiocManager", "pheatmap", "ggplot2", "ggrepel"))
+BiocManager::install(c("DESeq2", "EnhancedVolcano"))
+```
+
+# Parámetros y paquetes
+
+Un gen se considera **diferencialmente expresado** solo si cumple dos criterios a la vez:
+
+- **p ajustado < 0,05.** El cambio es fiable y no se debe al azar. Como se hacen 37 pruebas (una por gen), los p-valores se corrigen por comparaciones múltiples con el método de Benjamini-Hochberg.
+- **|log2FC| > 0,58**, es decir, un cambio de al menos 1,5 veces. El cambio es lo bastante grande. Se eligió 0,58 en lugar del habitual 1 (cambio de 2 veces) porque la mayoría de los cambios de estos datos son de ×1,75 (log2FC ≈ 0,8), y con 1 solo pasarían LEPR y MC4R.
+
+```{r parametros}
+padj_cut <- 0.05   # p ajustado máximo
+lfc_cut  <- 0.58   # |log2FC| mínimo (0,58 = cambio de 1,5 veces; 1 = cambio de 2 veces)
+
+suppressPackageStartupMessages({
+  library(DESeq2); library(EnhancedVolcano); library(pheatmap)
+  library(ggplot2); library(ggrepel)
+})
+dir.create("Resultados", showWarnings = FALSE)
+```
+
+# Lectura de la matriz de conteos y del diseño
+
+Se lee la matriz de conteos (genes en filas, muestras en columnas) y el diseño. Se crea una variable de grupo limpia con **Normopeso como referencia**: así, un log2FC positivo indica mayor expresión en Obeso 1.
+
+```{r leer-datos}
+counts <- read.delim("Counts/matriz_conteos.tsv", row.names = 1, check.names = FALSE)
+counts <- as.matrix(counts)
+counts[is.na(counts)] <- 0
+
+design <- read.csv("Design.csv")
+design <- subset(design, Sample %in% colnames(counts))
+
+# Variable de grupo limpia, con Normopeso como referencia (control)
+design$Grupo <- factor(ifelse(design$Condition == "Normopeso", "Normopeso", "Obeso1"),
+                       levels = c("Normopeso", "Obeso1"))
+rownames(design) <- design$Sample
+design <- design[colnames(counts), ]
+stopifnot(all(rownames(design) == colnames(counts)))   # comprueba que el orden coincide
+
+dim(counts)                                            # 37 genes x 5 muestras
+head(counts)                                           # primeras filas de la matriz
+print(design[, c("Sample", "Grupo", "Edad", "Sexo")])  # grupos de cada muestra
+```
+
+**Resultado:** la matriz tiene 37 genes y 5 muestras. Abraham y Homer quedan asignados a Obeso 1, y Bart, Lisa y Maggie a Normopeso.
+
+# Tamaños de librería y normalización
+
+DESeq2 calcula un **factor de normalización** por muestra (método de la mediana de cocientes) para corregir las diferencias de profundidad de secuenciación.
+
+```{r normalizacion}
+dds <- DESeqDataSetFromMatrix(countData = counts, colData = design, design = ~ Grupo)
+dds <- estimateSizeFactors(dds)
+lib <- data.frame(Muestra = colnames(counts), Grupo = design$Grupo,
+                  Fragmentos = colSums(counts),
+                  Factor_normalizacion = round(sizeFactors(dds), 3))
+write.csv(lib, "Resultados/01_tamanos_libreria.csv", row.names = FALSE)
+knitr::kable(lib, row.names = FALSE)
+```
+
+**Resultado:** los tamaños de librería son casi idénticos (1.249-1.262 fragmentos) y los factores de normalización son **1,00 en todas las muestras**. La normalización apenas modifica los datos, pero se aplica igualmente porque es el procedimiento estándar.
+
+# Análisis de expresión diferencial con DESeq2
+
+Con datos simulados, la variabilidad dentro de cada grupo es casi nula y el ajuste estándar de la dispersión falla. En ese caso se usan las **estimaciones de dispersión gen a gen** y la prueba de Wald, que es la solución que recomienda el propio mensaje de error de DESeq2.
+
+```{r deseq2}
+dds <- tryCatch(DESeq(dds), error = function(e) {
+  message("AVISO: el ajuste estándar falló (", conditionMessage(e), ")")
+  message("Se usan las estimaciones de dispersión gen a gen.")
+  d <- estimateDispersionsGeneEst(dds)
+  dispersions(d) <- mcols(d)$dispGeneEst
+  nbinomWaldTest(d)
+})
+
+res <- results(dds, contrast = c("Grupo", "Obeso1", "Normopeso"), alpha = padj_cut)
+res_df <- as.data.frame(res)
+res_df$Gen <- rownames(res_df)
+res_df$Cambio_veces <- round(2^res_df$log2FoldChange, 2)
+res_df$Resultado <- ifelse(!is.na(res_df$padj) & res_df$padj < padj_cut & res_df$log2FoldChange >  lfc_cut, "Sube en Obeso1",
+                    ifelse(!is.na(res_df$padj) & res_df$padj < padj_cut & res_df$log2FoldChange < -lfc_cut, "Baja en Obeso1",
+                           "Sin cambio"))
+res_df <- res_df[order(res_df$padj, -abs(res_df$log2FoldChange)), ]
+write.csv(res_df[, c("Gen", "baseMean", "log2FoldChange", "Cambio_veces", "lfcSE", "pvalue", "padj", "Resultado")],
+          "Resultados/02_DESeq2_Obeso1_vs_Normopeso.csv", row.names = FALSE)
+
+sig <- subset(res_df, Resultado != "Sin cambio")
+write.csv(sig[, c("Gen", "log2FoldChange", "Cambio_veces", "padj", "Resultado")],
+          "Resultados/03_genes_diferenciales.csv", row.names = FALSE)
+knitr::kable(sig[, c("log2FoldChange", "Cambio_veces", "padj", "Resultado")], digits = c(2, 2, 6, 0))
+```
+
+**Resultado:** DESeq2 identificó **nueve genes diferencialmente expresados** entre Obeso 1 y Normopeso (p ajustado < 0,05 y |log2FC| > 0,58).
+
+- **Sobreexpresados en Obeso 1:** LEPR (×2,97; padj = 1,1·10⁻⁹), SH2B1 (×1,77), PCSK1 (×1,75) y POMC (×1,72).
+- **Infraexpresados en Obeso 1:** MC4R (×0,30; padj = 2,0·10⁻⁴), BDNF, NTRK2, LEP y CADM2 (×0,57 en los cuatro).
+
+LEPR mostró el cambio más robusto, por su magnitud y su consistencia entre muestras. MC4R presentó la mayor reducción, aunque con menor significación por sus bajos recuentos y por la variabilidad dentro del grupo Normopeso. BDNF, NTRK2, LEP y CADM2 tienen resultados idénticos porque sus conteos son idénticos, un rastro de datos simulados.
+
+Casi todos estos genes participan en la regulación hipotalámica del apetito, a través de la vía leptina-melanocortina (LEP, LEPR, SH2B1, POMC, PCSK1 y MC4R) y de la señalización BDNF/TrkB (BDNF y NTRK2). Destaca la reducción de MC4R, cuya pérdida de función es la causa monogénica más frecuente de obesidad en humanos. Estos resultados deben interpretarse con cautela, dado el reducido tamaño muestral (2 frente a 3), la baja profundidad de secuenciación y el desequilibrio de edad y sexo entre grupos.
+
+# Conteos normalizados y transformación
+
+Se guardan los conteos normalizados. Para las gráficas se transforman con **log2(n + 1)**. La transformación VST no se puede aplicar porque necesita la curva de dispersión que DESeq2 no pudo ajustar con estos datos.
+
+```{r transformacion}
+norm <- counts(dds, normalized = TRUE)
+write.csv(round(norm, 1), "Resultados/04_conteos_normalizados.csv")
+
+vsd <- normTransform(dds)   # log2(conteos normalizados + 1)
+```
+
+# Análisis de componentes principales (PCA)
+
+El PCA resume las diferencias entre muestras en unos pocos ejes (componentes). Se hace con `prcomp` sobre el log2 de los conteos normalizados, con las muestras en filas y los genes en columnas. Se centra cada gen (`center = TRUE`) y no se escala (`scale = FALSE`), porque todos los genes están en la misma unidad.
+
+```{r pca}
+# 1. Datos: muestras en filas y genes en columnas; se quitan los genes sin variación
+datos_pca <- t(assay(vsd))
+rownames(datos_pca) <- sub("Simpson", "", rownames(datos_pca))
+datos_pca <- datos_pca[, apply(datos_pca, 2, var) > 0]
+
+# 2. PCA
+pca.results <- prcomp(datos_pca, center = TRUE, scale = FALSE)
+
+# 3. Varianza explicada por cada componente y acumulada
+varianzas          <- pca.results$sdev^2
+varianza.explicada <- varianzas / sum(varianzas)
+varianza.acumulada <- cumsum(varianza.explicada)
+round(varianza.explicada * 100, 2)              # % de cada componente
+n.pc <- min(which(varianza.acumulada > 0.9))    # componentes necesarios para superar el 90 %
+n.pc
+```
+
+```{r pca-varianza, fig.width = 6.5, fig.height = 4.5}
+df_var <- data.frame(PC = factor(paste0("PC", seq_along(varianza.explicada)),
+                                 levels = paste0("PC", seq_along(varianza.explicada))),
+                     Explicada = varianza.explicada * 100,
+                     Acumulada = varianza.acumulada * 100)
+p_var <- ggplot(df_var, aes(PC, Explicada)) +
+  geom_col(fill = "#5D6D7E") +
+  geom_line(aes(y = Acumulada, group = 1), color = "#C0392B", linewidth = 1) +
+  geom_point(aes(y = Acumulada), color = "#C0392B", size = 2.5) +
+  geom_hline(yintercept = 90, linetype = 2, color = "red") +
+  labs(title = "Varianza explicada por componente",
+       x = NULL, y = "% de varianza (barras: individual; línea: acumulada)") +
+  theme_bw(base_size = 13)
+p_var
+ggsave("Resultados/Fig_PCA_varianza.png", p_var, width = 6.5, height = 4.5, dpi = 300)
+```
+
+```{r pca-mapa, fig.width = 6.5, fig.height = 5}
+df_pca <- data.frame(pca.results$x[, 1:2], Muestra = rownames(datos_pca), Grupo = design$Grupo)
+ejes <- paste0(c("PC1 (", "PC2 ("), round(varianza.explicada[1:2] * 100, 1), " %)")
+p_pca <- ggplot(df_pca, aes(PC1, PC2, color = Grupo, label = Muestra)) +
+  geom_hline(yintercept = 0, color = "grey80") + geom_vline(xintercept = 0, color = "grey80") +
+  geom_point(size = 5) +
+  geom_text_repel(size = 4.5, show.legend = FALSE, box.padding = 0.6) +
+  scale_color_manual(values = c(Normopeso = "#2E86C1", Obeso1 = "#C0392B")) +
+  labs(title = "PCA de la expresión génica", x = ejes[1], y = ejes[2]) +
+  theme_bw(base_size = 14)
+p_pca
+ggsave("Resultados/Fig_PCA.png", p_pca, width = 6.5, height = 5, dpi = 300)
+```
+
+```{r pca-cargas, fig.width = 6, fig.height = 4.5}
+# Cargas (loadings): qué genes explican la separación en PC1
+top <- names(sort(abs(pca.results$rotation[, 1]), decreasing = TRUE))[1:10]
+round(pca.results$rotation[top, 1:2], 3)
+
+df_carg <- data.frame(Gen = factor(top, levels = top[order(pca.results$rotation[top, 1])]),
+                      Carga = pca.results$rotation[top, 1])
+p_carg <- ggplot(df_carg, aes(Carga, Gen, fill = Carga > 0)) +
+  geom_col() +
+  scale_fill_manual(values = c(`TRUE` = "#2E86C1", `FALSE` = "#C0392B"), guide = "none") +
+  labs(title = "Genes con mayor peso en PC1", x = "Carga en PC1", y = NULL) +
+  theme_bw(base_size = 13)
+p_carg
+ggsave("Resultados/Fig_PCA_cargas.png", p_carg, width = 6, height = 4.5, dpi = 300)
+```
+
+**Resultado:** **PC1 explica alrededor del 96 % de la variación y separa perfectamente Obeso 1 de Normopeso**: un único componente basta para superar el 90 % de la varianza. Abraham y Homer quedan superpuestos, igual que Bart y Maggie. Lisa se separa ligeramente en PC2 (≈ 4 %) por sus valores intermedios de LEPR y MC4R. Los genes con más peso en PC1 son los genes diferencialmente expresados, así que la separación entre grupos se debe a ellos. Una separación tan marcada es propia de datos simulados y coincide además con la diferencia de edad entre grupos.
+
+# Volcano plot
+
+Cada punto es un gen. El eje horizontal indica el tamaño del cambio (log2FC; a la derecha, mayor expresión en Obeso 1) y el vertical la significación (−log10 del p ajustado). Las líneas discontinuas marcan los umbrales.
+
+```{r volcano, fig.width = 8, fig.height = 7}
+# Colores por gen: rojo = sobreexpresado, azul = infraexpresado, gris = sin cambio
+colores <- ifelse(res_df[rownames(res), "Resultado"] == "Sube en Obeso1", "#C0392B",
+           ifelse(res_df[rownames(res), "Resultado"] == "Baja en Obeso1", "#2E86C1", "grey70"))
+names(colores) <- ifelse(colores == "#C0392B", "Sobreexpresado",
+                  ifelse(colores == "#2E86C1", "Infraexpresado", "No significativo"))
+
+v <- EnhancedVolcano(res, lab = rownames(res), x = "log2FoldChange", y = "padj",
+                     selectLab = sig$Gen, colCustom = colores,
+                     pCutoff = padj_cut, FCcutoff = lfc_cut,
+                     title = "Obeso 1 frente a Normopeso", subtitle = "DESeq2",
+                     xlab = bquote(~Log[2] ~ "fold change"),
+                     ylab = bquote(~-Log[10] ~ "p ajustado"),
+                     caption = paste0("padj < ", padj_cut, "; |log2FC| > ", lfc_cut),
+                     drawConnectors = TRUE, labSize = 4.5, pointSize = 4,
+                     xlim = c(-2.5, 2.5), legendPosition = "right")
+v
+ggsave("Resultados/Fig_Volcano.png", v, width = 8, height = 7, dpi = 300)
+```
+
+**Resultado:** nueve genes superan los dos umbrales: cuatro sobreexpresados en Obeso 1 (LEPR, SH2B1, PCSK1 y POMC) y cinco infraexpresados (MC4R, BDNF, NTRK2, LEP y CADM2). **LEPR** es el más significativo (el punto más alto), con casi el triple de expresión, y **MC4R** el que más se reduce. Los 28 genes sin cambio se superponen en el origen, igual que algunos genes diferenciales con valores idénticos, lo que refleja el carácter simulado de los datos.
+
+# Heatmap de los genes diferenciales
+
+Se representa el z-score de cada gen (media 0 y desviación típica 1), con agrupamiento jerárquico de genes y de muestras.
+
+```{r heatmap}
+# 1. Matriz: genes diferenciales en filas, muestras en columnas
+genes_hm <- sig$Gen
+mat <- assay(vsd)[genes_hm, ]
+colnames(mat) <- sub("Simpson", "", colnames(mat))     # "AbrahamSimpson" -> "Abraham"
+dim(mat)                                               # 9 genes x 5 muestras
+
+# 2. Escalar cada gen (z-score). scale() trabaja por columnas: se traspone, se escala y se vuelve a trasponer
+mat_z <- t(scale(t(mat)))
+round(rowMeans(mat_z), 2)           # comprobación: todas 0
+round(apply(mat_z, 1, sd), 2)       # comprobación: todas 1
+
+# 3. Anotaciones (edad como categoría para que se lea mejor)
+anot <- data.frame(Edad  = ifelse(design$Edad >= 18, "Adulto", "Niño"),
+                   Sexo  = design$Sexo,
+                   Grupo = design$Grupo,
+                   row.names = colnames(mat))
+anot_col <- list(Grupo = c(Normopeso = "#2E86C1", Obeso1 = "#C0392B"),
+                 Sexo  = c(Femenino = "#F5B7B1", Masculino = "#AED6F1"),
+                 Edad  = c(Adulto = "#5D6D7E", Niño = "#D5D8DC"))
+
+# 4. Paleta ajustada al rango real de los datos
+lim <- max(abs(mat_z))
+paleta <- colorRampPalette(c("#2E86C1", "white", "#C0392B"))(100)
+cortes <- seq(-lim, lim, length.out = 101)
+
+# 5. Heatmap (se guarda en archivo)
+ph <- pheatmap(mat_z,
+               color = paleta, breaks = cortes,
+               legend_breaks = c(-1, 0, 1), legend_labels = c("-1", "0", "+1"),
+               cutree_rows = 2, cutree_cols = 2,
+               annotation_col = anot, annotation_colors = anot_col,
+               cellwidth = 65, cellheight = 30, border_color = "white",
+               treeheight_row = 35, treeheight_col = 35,
+               fontsize = 12, fontsize_row = 13, fontsize_col = 13, angle_col = 0,
+               main = "Genes diferencialmente expresados (z-score)",
+               filename = "Resultados/Fig_Heatmap.png")
+```
+
+```{r heatmap-ver, echo = FALSE, out.width = "85%"}
+knitr::include_graphics(file.path(getwd(), "Resultados/Fig_Heatmap.png"))
+```
+
+```{r heatmap-grupos}
+# Grupos formados por el agrupamiento jerárquico
+grupo_mue <- cutree(ph$tree_col, k = 2)
+table(grupo_mue, design$Grupo)       # ¿separa Obeso1 de Normopeso?
+grupo_gen <- cutree(ph$tree_row, k = 2)
+sort(grupo_gen)                       # ¿qué genes van juntos?
+```
+
+**Resultado:** el agrupamiento jerárquico, **sin conocer el grupo de cada muestra**, separa a Abraham y Homer de Bart, Lisa y Maggie (clasificación correcta al 100 %). Además, divide los genes en dos bloques de expresión opuesta: LEPR, POMC, SH2B1 y PCSK1 (más altos en Obeso 1) frente a MC4R, BDNF, NTRK2, LEP y CADM2 (más altos en Normopeso). La anotación de edad muestra que el grupo coincide con la edad (adultos frente a niños), una limitación del diseño. El sexo no explica el patrón, porque Bart se agrupa con Lisa y Maggie.
+
+# Tabla de expresión por persona y gen
+
+Muestra los conteos normalizados de los genes diferenciales en cada individuo, ordenados por grupo y por sentido del cambio.
+
+```{r tabla-expresion}
+# 1. Orden: primero Obeso1 y después Normopeso; primero los genes que suben y después los que bajan
+orden_mue  <- c(which(design$Grupo == "Obeso1"), which(design$Grupo == "Normopeso"))
+genes_sube <- sig$Gen[sig$Resultado == "Sube en Obeso1"]
+genes_baja <- sig$Gen[sig$Resultado == "Baja en Obeso1"]
+orden_gen  <- c(genes_sube, genes_baja)
+
+tabla <- round(norm[orden_gen, orden_mue])
+colnames(tabla) <- sub("Simpson", "", colnames(tabla))   # nombres cortos
+
+# 2. Anotaciones: grupo de cada persona y sentido del cambio de cada gen
+anot_c <- data.frame(Grupo = design$Grupo[orden_mue], row.names = colnames(tabla))
+anot_f <- data.frame(Cambio = ifelse(orden_gen %in% genes_sube, "Sube en Obeso 1", "Baja en Obeso 1"),
+                     row.names = orden_gen)
+anot_cols <- list(Grupo  = c(Normopeso = "#2E86C1", Obeso1 = "#C0392B"),
+                  Cambio = c("Sube en Obeso 1" = "#E6B0AA", "Baja en Obeso 1" = "#AED6F1"))
+
+# 3. Figura (se guarda en archivo)
+pheatmap(tabla,
+         cluster_rows = FALSE, cluster_cols = FALSE,
+         gaps_col = sum(design$Grupo == "Obeso1"),
+         gaps_row = length(genes_sube),
+         display_numbers = TRUE, number_format = "%.0f",
+         number_color = "black", fontsize_number = 14,
+         color = colorRampPalette(c("white", "#C6DBEF", "#6BAED6"))(50),
+         annotation_col = anot_c, annotation_row = anot_f, annotation_colors = anot_cols,
+         annotation_names_row = FALSE,
+         cellwidth = 70, cellheight = 32, border_color = "white",
+         fontsize = 12, fontsize_row = 13, fontsize_col = 13, angle_col = 0,
+         main = "Conteos normalizados por persona y gen",
+         filename = "Resultados/Fig_Tabla_expresion.png")
+```
+
+```{r tabla-ver, echo = FALSE, out.width = "85%"}
+knitr::include_graphics(file.path(getwd(), "Resultados/Fig_Tabla_expresion.png"))
+```
+
+**Resultado:** en los genes que suben, Obeso 1 presenta 55-56 fragmentos frente a unos 32 en Normopeso, y en los que bajan ocurre lo contrario (32 frente a 56). Los cambios más grandes corresponden a **LEPR** (55-56 frente a 16-24) y **MC4R** (8 frente a 16-32). Los valores son muy consistentes dentro de cada grupo. Lisa es la única excepción parcial, con valores intermedios en LEPR y MC4R.
+
+# Versiones de los programas
+
+Para incluirlas en la Metodología.
+
+```{r versiones}
+version_info <- c(R.version.string,
+                  paste("DESeq2", packageVersion("DESeq2")),
+                  paste("EnhancedVolcano", packageVersion("EnhancedVolcano")),
+                  paste("pheatmap", packageVersion("pheatmap")),
+                  paste("ggplot2", packageVersion("ggplot2")))
+writeLines(version_info, "Resultados/versiones.txt")
+version_info
+```

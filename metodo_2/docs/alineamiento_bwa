@@ -1,0 +1,74 @@
+# Alineamiento con BWA-MEM
+
+[← Volver al README](../README.md)
+
+## Objetivo
+
+Localizar cada lectura en el transcriptoma de referencia (706 transcritos de 37 genes) y obtener ficheros BAM ordenados e indexados para la cuantificación.
+
+## 1. Indexado de la referencia
+
+Prepara el transcriptoma para que BWA pueda buscar rápidamente dónde encaja cada lectura.
+
+```bash
+bwa index Reference/Referencia.fasta
+```
+
+Se generan los ficheros del índice (`.amb`, `.ann`, `.bwt`, `.pac`, `.sa`) en `Reference/`.
+
+## 2. Unión de R1 y R2
+
+Debido a la [incidencia en los FASTQ pareados](incidencia_fastq_pareados.md), R1 y R2 de cada muestra se unen en un único fichero.
+
+```bash
+mkdir -p Combined
+for i in $(cat muestras.txt); do zcat Trimmed/${i}_R1_filtered.fastq.gz Trimmed/${i}_R2_filtered.fastq.gz | gzip > Combined/${i}.fastq.gz; done
+```
+
+## 3. Alineamiento single-end
+
+Al recibir un único fichero, BWA trata cada lectura de forma independiente (single-end) y no busca parejas.
+
+```bash
+for i in $(cat muestras.txt); do bwa mem -Y -M -t 4 -o Mapped/$i".sam" Reference/Referencia.fasta Combined/$i.fastq.gz; done
+grep -vc "^@" Mapped/AbrahamSimpson.sam
+```
+
+| Parámetro | Función |
+|---|---|
+| `-Y` | Usa *soft-clipping* en los alineamientos suplementarios |
+| `-M` | Marca los alineamientos partidos como secundarios (compatibilidad con Picard/GATK) |
+| `-t 4` | Número de hilos |
+| `-o` | Fichero de salida |
+
+BWA procesó todas las lecturas sin errores. El SAM de Abraham contiene 2.664 alineamientos: 2.640 lecturas más 24 alineamientos suplementarios (lecturas alineadas en dos fragmentos).
+
+## 4. Procesado de los BAM con SAMtools
+
+```bash
+for i in $(cat muestras.txt); do samtools view -Sb Mapped/$i.sam --threads 4 -o Mapped/$i".bam"; done
+for i in $(cat muestras.txt); do samtools sort Mapped/$i.bam -o Mapped/Filtered/$i"_sorted.bam"; done
+for i in $(cat muestras.txt); do samtools index Mapped/Filtered/$i"_sorted.bam"; done
+for i in $(cat muestras.txt); do echo $i; samtools flagstat Mapped/Filtered/$i"_sorted.bam" | grep "primary mapped"; done
+```
+
+* `samtools view -Sb`: convierte el SAM (texto) en BAM (binario comprimido).
+* `samtools sort`: ordena las lecturas por posición.
+* `samtools index`: crea el índice `.bai`.
+* `samtools flagstat`: cuenta las lecturas alineadas.
+
+## Resultados
+
+| Muestra | Grupo | Lecturas alineadas | % alineamiento |
+|---|---|---|---|
+| Abraham | Obeso 1 | 2.640 | 100,00 % |
+| Homer | Obeso 1 | 2.640 | 100,00 % |
+| Bart | Normopeso | 2.655 | 99,96 % |
+| Lisa | Normopeso | 2.640 | 100,00 % |
+| Maggie | Normopeso | 2.656 | 100,00 % |
+
+Prácticamente todas las lecturas se alinean; solo una lectura de Bart queda sin alinear. Es lo esperable en datos simulados a partir de la misma referencia.
+
+## Nota sobre la elección de BWA
+
+BWA-MEM es la herramienta de alineamiento trabajada en la práctica del Tema 4 y es válida para alinear frente a un transcriptoma. La calidad del alineamiento se evalúa en [Calidad del alineamiento con Qualimap](calidad_alineamiento_qualimap.md).

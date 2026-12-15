@@ -1,0 +1,111 @@
+# Incidencia en los FASTQ pareados
+
+[← Volver al README](../README.md)
+
+## Resumen
+
+El alineamiento en modo pareado (paired-end) falló porque los ficheros R1 y R2 **no contienen los mismos fragmentos** en cuatro genes. Este documento describe cómo se detectó el problema, las comprobaciones realizadas y la decisión adoptada.
+
+## 1. Alineamiento inicial en modo pareado
+
+```bash
+bwa index Reference/Referencia.fasta
+for i in $(cat muestras.txt); do bwa mem -Y -M -t 4 -o Mapped/$i".sam" Reference/Referencia.fasta Trimmed/$i*R1* Trimmed/$i*R2*; done
+```
+
+BWA leyó las lecturas, pero se detuvo en todas las muestras con el error:
+
+```
+[M::mem_pestat] # candidate unique pairs for (FF, FR, RF, RR): (0, 37, 0, 0)
+[mem_sam_pe] paired reads have different names: "NM_001424094.1_0_0", "XM_005265821.4_3_0"
+```
+
+* En modo pareado, BWA exige que la lectura nº N de R1 sea la pareja de la nº N de R2. En una posición encontró dos lecturas de transcritos distintos (una de CNR1 y otra de CREBRF) y se detuvo.
+* De 1.320 parejas, **solo 37** se comportaban como parejas reales.
+
+## 2. Comprobación de que los resultados estaban vacíos
+
+```bash
+ls -lh Mapped                               # los cinco SAM pesan 21K
+samtools flagstat Mapped/Filtered/AbrahamSimpson_sorted.bam | grep "mapped ("
+grep -vc "^@" Mapped/AbrahamSimpson.sam     # cuenta las líneas que no son cabecera
+```
+
+* Los cinco SAM pesaban exactamente **21K**, lo que ocupa solo la cabecera (la lista de los 706 transcritos).
+* `flagstat` devolvió `0 + 0 mapped (N/A : N/A)` y `grep` devolvió **0**: ninguna lectura alineada.
+
+## 3. Comprobación de los FASTQ de entrada
+
+```bash
+ls -lh Trimmed
+zcat Trimmed/AbrahamSimpson*R1* | head -4
+```
+
+Los FASTQ filtrados existían (62-65K) y tenían un formato correcto. El problema no estaba en los ficheros de entrada en sí.
+
+## 4. Diagnóstico: comparación de los nombres de las lecturas
+
+`awk 'NR%4==1'` extrae el nombre de cada lectura (la primera de cada cuatro líneas del FASTQ).
+
+```bash
+# Número de lecturas en cada fichero
+zcat AbrahamSimpson_R1*.fastq.gz | awk 'NR%4==1' | wc -l     # 1320
+zcat AbrahamSimpson_R2*.fastq.gz | awk 'NR%4==1' | wc -l     # 1320
+
+# Comparación línea a línea (quitando /1 y /2)
+diff <(zcat AbrahamSimpson_R1*.fastq.gz | awk 'NR%4==1' | sed 's#/1$##') \
+     <(zcat AbrahamSimpson_R2*.fastq.gz | awk 'NR%4==1' | sed 's#/2$##') | head -6
+```
+
+Resultado:
+
+```
+289,320d288
+< @NM_001370546.1_0_0/2
+< @NM_001370546.1_1_0/2
+...
+```
+
+* R1 y R2 tienen el mismo número de lecturas, y los primeros nombres coinciden.
+* Entre las líneas 289 y 320, **R1 contiene lecturas marcadas como `/2`**, es decir, lecturas que deberían estar en R2.
+* El resultado es idéntico en los FASTQ originales y en los filtrados: el problema procede de los datos de partida, no del filtrado con fastp.
+
+## 5. Primer intento de arreglo: reordenar R1 y R2
+
+Se reordenaron ambos ficheros por el nombre de la lectura (sin `/1` ni `/2`) para que cada lectura quedara en la misma posición que su pareja.
+
+```bash
+mkdir -p Sorted
+for i in $(cat muestras.txt); do for r in R1 R2; do zcat ${i}_${r}*.fastq.gz | paste - - - - | awk -F'\t' -v OFS='\t' '{k=$1; sub(/\/[12]$/,"",k); print k,$0}' | LC_ALL=C sort -t$'\t' -k1,1 | cut -f2- | tr '\t' '\n' | gzip > Sorted/${i}_${r}.fastq.gz; done; done
+```
+
+La comparación posterior con `diff` mostró que cada muestra seguía teniendo lecturas sin pareja. **Reordenar no bastaba.**
+
+## 6. Diagnóstico final: lecturas presentes en un solo fichero
+
+`comm -3` muestra los nombres que aparecen en un fichero pero no en el otro.
+
+```bash
+comm -3 <(zcat Sorted/AbrahamSimpson_R1.fastq.gz | awk 'NR%4==1' | sed -E 's#/[12]$##' | sort) \
+        <(zcat Sorted/AbrahamSimpson_R2.fastq.gz | awk 'NR%4==1' | sed -E 's#/[12]$##' | sort)
+```
+
+Traduciendo los transcritos a genes con `Transcrito_a_Gen.tsv`:
+
+| Lecturas sin pareja solo en R1 | Lecturas sin pareja solo en R2 |
+|---|---|
+| **CNR1** (32 lecturas de varios transcritos) | **UBR2** (32 lecturas) |
+| **GPR151** (32 lecturas: todas las del gen) | **KSR2** (32 lecturas) |
+
+No es un problema de orden: **R1 y R2 no contienen los mismos fragmentos en estos cuatro genes**. En ellos, las dos lecturas de un mismo fragmento se encuentran en el mismo fichero.
+
+## Decisión
+
+Se descartaron dos alternativas:
+
+* **Descartar las lecturas sin pareja:** GPR151 se quedaría sin lecturas y CNR1, KSR2 y UBR2 perderían muchas, lo que crearía diferencias de expresión artificiales.
+* **Usar solo R1:** se perderían las lecturas de KSR2 y UBR2 presentes solo en R2.
+
+**Solución adoptada:** unir R1 y R2 de cada muestra en un único fichero, alinear como **single-end** y, en la cuantificación, contar cada **fragmento** (nombre de lectura sin `/1` o `/2`) una sola vez. Así no se pierde ninguna lectura y no se cuentan dos veces los fragmentos completos.
+
+Ver: [Alineamiento con BWA-MEM](alineamiento_bwa.md) y [Cuantificación por gen](cuantificacion_por_gen.md).

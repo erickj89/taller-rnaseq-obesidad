@@ -1,0 +1,411 @@
+=====================================================================================
+ ACTIVIDAD 2 · RNA-seq · OBESO 1 FRENTE A NORMOPESO
+ Procesado de las lecturas en WSL (entorno conda Tema4)
+ Formato de cada paso:  QUÉ HACE  ->  COMANDO  ->  RESULTADO
+=====================================================================================
+
+
+1. ACTIVAR EL ENTORNO DE TRABAJO
+-------------------------------------------------------------------------------------
+QUÉ HACE: abre Ubuntu (WSL) desde PowerShell, activa el entorno de conda de la
+asignatura (Tema4, con fastqc, fastp, multiqc, bwa, samtools y qualimap) y crea y
+entra en la carpeta del proyecto.
+
+COMANDO:
+wsl
+cd /home/iriam/
+conda activate Tema4
+mkdir -p ~/Actividad_RNAseq
+cd ~/Actividad_RNAseq
+
+RESULTADO: el prompt pasa a mostrar (Tema4), indicando que el entorno está activo.
+
+
+2. CREAR LAS CARPETAS DE TRABAJO
+-------------------------------------------------------------------------------------
+QUÉ HACE: crea las carpetas donde se guardarán la referencia, los informes de
+calidad, las lecturas filtradas, las lecturas combinadas, los alineamientos y los
+conteos. explorer.exe abre la carpeta en Windows para copiar en ella los archivos.
+
+COMANDO:
+mkdir -p Reference Quality/Raw Quality/Filtered Trimmed Combined Mapped/Filtered Counts
+explorer.exe .
+
+RESULTADO: carpetas creadas. Se copian en Actividad_RNAseq los FASTQ de las cinco
+muestras, Transcrito_a_Gen.tsv y Design.csv, y en Reference/ el archivo
+Referencia.fasta.
+
+
+3. COMPROBAR LOS ARCHIVOS
+-------------------------------------------------------------------------------------
+QUÉ HACE: lista el contenido de la carpeta del proyecto y de Reference.
+
+COMANDO:
+ls
+ls Reference
+
+RESULTADO: aparecen los FASTQ (R1 y R2 de cada muestra) y, en Reference, el
+transcriptoma Referencia.fasta.
+
+
+4. CONTROL DE CALIDAD INICIAL CON FASTQC
+-------------------------------------------------------------------------------------
+4.1. Calidad de las lecturas en bruto
+
+QUÉ HACE: FastQC evalúa la calidad de todas las lecturas originales (R1 y R2 de cada
+muestra) con 10 módulos (calidad por base, contenido GC, adaptadores, duplicación...)
+y guarda un informe por fichero en Quality/Raw/. -t: número de hilos del procesador.
+
+COMANDO:
+fastqc *fastq.gz --outdir Quality/Raw/ -t 32
+
+RESULTADO: FastQC analizó los 10 ficheros sin errores. Los informes muestran una
+calidad excelente (Phred ~36 a lo largo de toda la lectura, >93 % de bases >= Q30).
+Los únicos avisos (contenido GC y secuencias sobrerrepresentadas) son esperables en
+un panel de 37 genes.
+
+
+4.2. Lista de muestras
+
+QUÉ HACE: crea muestras.txt con los nombres de las muestras a partir de los nombres
+de los FASTQ: cut se queda con la parte anterior al primer "_" y sort -u elimina los
+duplicados (R1 y R2). Este archivo lo usan todos los bucles posteriores.
+
+COMANDO:
+ls *fastq.gz | cut -d _ -f 1 | sort -u > muestras.txt
+cat muestras.txt
+
+RESULTADO: AbrahamSimpson, BartSimpson, HomerSimpson, LisaSimpson, MaggieSimpson.
+
+
+5. FILTRADO Y LIMPIEZA DE LAS LECTURAS CON FASTP
+-------------------------------------------------------------------------------------
+QUÉ HACE: para cada muestra, recorta adaptadores (detectados por el solapamiento
+entre R1 y R2), recorta bases de baja calidad en los extremos (ventana de 12 pb con
+calidad media < Q30) y descarta las lecturas de menos de 35 pb. Guarda los FASTQ
+filtrados y los informes (.json y .html) en Trimmed/.
+
+COMANDO:
+for i in $(cat muestras.txt); do fastp --in1 $i*R1* --in2 $i*R2* --out1 Trimmed/$i"_R1_filtered.fastq.gz" --out2 Trimmed/$i"_R2_filtered.fastq.gz" --detect_adapter_for_pe --cut_front --cut_tail --cut_window_size 12 --cut_mean_quality 30 --length_required 35 --json Trimmed/$i.json --html Trimmed/$i.html --thread 4; done
+
+RESULTADO: resultados homogéneos en las cinco muestras. Ninguna lectura se descartó
+(100 % superan el filtro), se recortó adaptador en el 13-17 % de las lecturas
+(fragmentos más cortos que la lectura; pico de inserto ~145-157 pb), la calidad se
+mantuvo en torno al 94 % de bases >= Q30 y la duplicación fue del 0 %.
+
+
+6. SEGUNDO CONTROL DE CALIDAD E INFORME CONJUNTO (MULTIQC)
+-------------------------------------------------------------------------------------
+QUÉ HACE: repite FastQC sobre las lecturas filtradas para comprobar el efecto de
+fastp. MultiQC reúne en un único informe los resultados de FastQC (antes y después)
+y de fastp. explorer.exe abre la carpeta para visualizar multiqc_report.html.
+
+COMANDO:
+fastqc Trimmed/*fastq.gz --outdir Quality/Filtered/ --threads 4
+multiqc .
+explorer.exe .
+
+RESULTADO: calidad ~Q36 en todas las muestras antes y después del filtrado y 100 %
+de lecturas conservadas. Solo tres módulos con avisos, todos con explicación:
+contenido GC (panel de 37 genes), secuencias sobrerrepresentadas (cola poli-A) y,
+solo en los filtrados, distribución de longitud (consecuencia del recorte).
+
+
+7. INDEXADO DEL TRANSCRIPTOMA DE REFERENCIA
+-------------------------------------------------------------------------------------
+QUÉ HACE: prepara el transcriptoma de referencia (706 transcritos de 37 genes) para
+que BWA pueda buscar rápidamente dónde encaja cada lectura.
+
+COMANDO:
+bwa index Reference/Referencia.fasta
+
+RESULTADO: se crean los ficheros del índice (.amb, .ann, .bwt, .pac, .sa) en
+Reference/ en ~1,5 segundos.
+
+
+8. ALINEAMIENTO
+-------------------------------------------------------------------------------------
+************************* Corrección que tuvo que hacerse *************************
+
+8.1. Primer intento: alineamiento paired-end (FALLÓ)
+
+QUÉ HACE: alinea con BWA las lecturas R1 y R2 de cada muestra como parejas.
+
+COMANDO:
+for i in $(cat muestras.txt); do bwa mem -Y -M -t 4 -o Mapped/$i".sam" Reference/Referencia.fasta Trimmed/$i*R1* Trimmed/$i*R2*; done
+
+RESULTADO: BWA leyó las lecturas (read 2640 sequences) pero se detuvo con el error
+[mem_sam_pe] paired reads have different names: "NM_001424094.1_0_0", "XM_005265821.4_3_0".
+En modo pareado, BWA exige que la lectura nº N de R1 sea pareja de la nº N de R2. En
+una posición encontró dos lecturas de transcritos distintos (una de CNR1 y otra de
+CREBRF) y paró. Otra pista: candidate unique pairs (0, 37, 0, 0), es decir, de 1.320
+parejas solo 37 parecían parejas reales.
+
+
+8.2. Comprobación: los SAM están vacíos
+
+QUÉ HACE: lista los SAM generados con su tamaño, los convierte a BAM, los ordena e
+indexa, cuenta las lecturas alineadas (flagstat) y cuenta las líneas del SAM que no
+son cabecera (las que no empiezan por @).
+
+COMANDO:
+ls -lh Mapped
+for i in $(cat muestras.txt); do samtools view -Sb Mapped/$i.sam --threads 4 -o Mapped/$i".bam"; done
+for i in $(cat muestras.txt); do samtools sort Mapped/$i.bam -o Mapped/Filtered/$i"_sorted.bam"; done
+for i in $(cat muestras.txt); do samtools index Mapped/Filtered/$i"_sorted.bam"; done
+for i in $(cat muestras.txt); do echo $i; samtools flagstat Mapped/Filtered/$i"_sorted.bam" | grep "mapped ("; done
+grep -vc "^@" Mapped/AbrahamSimpson.sam
+
+RESULTADO: los cinco SAM pesan 21K, lo que ocupa solo la cabecera (la lista de los
+706 transcritos). flagstat da "0 + 0 mapped (N/A : N/A)" y grep devuelve 0: ninguna
+lectura alineada. El problema está en el alineamiento, no en samtools.
+
+
+8.3. Comprobación: los FASTQ de entrada están bien
+
+QUÉ HACE: lista los FASTQ filtrados con su tamaño y muestra la primera lectura de R1
+de Abraham.
+
+COMANDO:
+ls -lh Trimmed
+zcat Trimmed/AbrahamSimpson*R1* | head -4
+
+RESULTADO: los FASTQ filtrados existen, pesan 62-65K y la primera lectura tiene un
+formato correcto (nombre, secuencia, + y calidades). Los datos de entrada están bien.
+
+
+8.4. Repetir el alineamiento solo con Abraham
+
+QUÉ HACE: repite el alineamiento paired-end con una sola muestra y con los nombres
+completos de los ficheros, para ver los mensajes de BWA sin mezclarlos con los de
+otras muestras.
+
+COMANDO:
+bwa mem -Y -M -t 4 -o Mapped/prueba.sam Reference/Referencia.fasta Trimmed/AbrahamSimpson_R1_filtered.fastq.gz Trimmed/AbrahamSimpson_R2_filtered.fastq.gz
+
+RESULTADO: confirma el mismo error que en 8.1 (paired reads have different names).
+
+
+8.5. Diagnóstico: comparar los nombres de las lecturas de R1 y R2
+
+QUÉ HACE: awk 'NR%4==1' extrae el nombre de cada lectura (la primera de cada 4
+líneas). Se comparan los primeros nombres, el número de lecturas (wc -l) y las
+listas completas línea a línea (diff), quitando antes el /1 y /2 final.
+
+COMANDO:
+zcat AbrahamSimpson_R1*.fastq.gz | awk 'NR%4==1' | head -3
+zcat AbrahamSimpson_R2*.fastq.gz | awk 'NR%4==1' | head -3
+zcat AbrahamSimpson_R1*.fastq.gz | awk 'NR%4==1' | wc -l
+zcat AbrahamSimpson_R2*.fastq.gz | awk 'NR%4==1' | wc -l
+diff <(zcat AbrahamSimpson_R1*.fastq.gz | awk 'NR%4==1' | sed 's#/1$##') <(zcat AbrahamSimpson_R2*.fastq.gz | awk 'NR%4==1' | sed 's#/2$##') | head -6
+diff <(zcat Trimmed/AbrahamSimpson_R1_filtered.fastq.gz | awk 'NR%4==1' | sed 's#/1$##') <(zcat Trimmed/AbrahamSimpson_R2_filtered.fastq.gz | awk 'NR%4==1' | sed 's#/2$##') | head -6
+
+RESULTADO:
+- Los primeros nombres coinciden: al principio los ficheros sí están emparejados.
+- R1 y R2 tienen el mismo número de lecturas (1.320 y 1.320).
+- diff: 289,320d288. Entre las líneas 289 y 320, R1 contiene lecturas marcadas como
+  /2 (por ejemplo NM_001370546.1_0_0/2), es decir, lecturas de R2 dentro de R1.
+- Sale igual en los originales que en los filtrados: el problema viene de los datos
+  de partida, no lo ha causado fastp.
+
+
+8.6. Primer intento de arreglo: ordenar R1 y R2 (no funcionó)
+
+QUÉ HACE: reordena R1 y R2 por el nombre de la lectura (sin /1 ni /2) para que cada
+lectura quede en la misma posición que su pareja. paste junta las 4 líneas de cada
+lectura en una fila, awk añade el nombre como clave, sort ordena, y cut/tr/gzip
+devuelven el formato FASTQ. Después se comparan los ficheros ordenados con diff.
+
+COMANDO:
+mkdir -p Sorted
+for i in $(cat muestras.txt); do for r in R1 R2; do zcat ${i}_${r}*.fastq.gz | paste - - - - | awk -F'\t' -v OFS='\t' '{k=$1; sub(/\/[12]$/,"",k); print k,$0}' | LC_ALL=C sort -t$'\t' -k1,1 | cut -f2- | tr '\t' '\n' | gzip > Sorted/${i}_${r}.fastq.gz; done; done
+for i in $(cat muestras.txt); do echo $i; diff <(zcat Sorted/${i}_R1.fastq.gz | awk 'NR%4==1' | sed -E 's#/[12]$##') <(zcat Sorted/${i}_R2.fastq.gz | awk 'NR%4==1' | sed -E 's#/[12]$##') | head -2; done
+
+RESULTADO: mejora, pero cada muestra sigue teniendo lecturas sin pareja (por ejemplo
+NM_001160226.3_0_6 en Abraham). Ordenar no basta.
+
+
+8.7. Diagnóstico final: lecturas presentes en un solo fichero
+
+QUÉ HACE: comm -3 compara las dos listas de nombres ordenadas y muestra solo los que
+están en un fichero pero no en el otro (a la izquierda, solo en R1; con tabulador,
+solo en R2).
+
+COMANDO:
+comm -3 <(zcat Sorted/AbrahamSimpson_R1.fastq.gz | awk 'NR%4==1' | sed -E 's#/[12]$##' | sort) <(zcat Sorted/AbrahamSimpson_R2.fastq.gz | awk 'NR%4==1' | sed -E 's#/[12]$##' | sort)
+
+RESULTADO: traduciendo los transcritos a genes con Transcrito_a_Gen.tsv:
+- Solo en R1: lecturas de CNR1 y de GPR151 (todas las de GPR151).
+- Solo en R2: lecturas de UBR2 y de KSR2.
+No es un problema de orden: R1 y R2 no contienen los mismos fragmentos en estos
+cuatro genes, así que no se pueden emparejar. Si se descartaran las lecturas sin
+pareja, GPR151 se quedaría sin lecturas y los otros tres perderían muchas, lo que
+falsearía su expresión.
+
+
+8.8. Solución: unir R1 + R2 y alinear como single-end
+
+QUÉ HACE: une R1 y R2 de cada muestra en un único fichero (Combined/) y lo alinea con
+BWA. Al recibir un solo fichero, BWA trata cada lectura por separado (single-end) y
+no busca parejas, por lo que el error ya no puede ocurrir.
+
+COMANDO:
+for i in $(cat muestras.txt); do zcat Trimmed/${i}_R1_filtered.fastq.gz Trimmed/${i}_R2_filtered.fastq.gz | gzip > Combined/${i}.fastq.gz; done
+for i in $(cat muestras.txt); do bwa mem -Y -M -t 4 -o Mapped/$i".sam" Reference/Referencia.fasta Combined/$i.fastq.gz; done
+grep -vc "^@" Mapped/AbrahamSimpson.sam
+
+RESULTADO: BWA procesa todas las lecturas de cada muestra sin errores
+(Processed 2640 reads). El SAM de Abraham tiene 2.664 alineamientos: 2.640 lecturas
+más 24 alineamientos suplementarios (lecturas alineadas en dos trozos).
+
+RESUMEN DEL PASO 8: el alineamiento paired-end falló porque R1 y R2 no contenían los
+mismos fragmentos en CNR1, GPR151, KSR2 y UBR2. Se diagnosticó comparando los nombres
+de las lecturas y se resolvió uniendo R1 y R2 y alineando como single-end.
+
+***********************************************************************************
+
+
+9. PROCESADO DE LOS BAM Y PORCENTAJE DE ALINEAMIENTO
+-------------------------------------------------------------------------------------
+QUÉ HACE: convierte cada SAM en BAM (samtools view -Sb), lo ordena por posición
+(sort), crea su índice .bai (index) y cuenta las lecturas alineadas (flagstat).
+
+COMANDO:
+for i in $(cat muestras.txt); do samtools view -Sb Mapped/$i.sam --threads 4 -o Mapped/$i".bam"; done
+for i in $(cat muestras.txt); do samtools sort Mapped/$i.bam -o Mapped/Filtered/$i"_sorted.bam"; done
+for i in $(cat muestras.txt); do samtools index Mapped/Filtered/$i"_sorted.bam"; done
+for i in $(cat muestras.txt); do echo $i; samtools flagstat Mapped/Filtered/$i"_sorted.bam" | grep "primary mapped"; done
+
+RESULTADO: Abraham 2.640 (100 %), Bart 2.655 (99,96 %), Homer 2.640 (100 %),
+Lisa 2.640 (100 %), Maggie 2.656 (100 %). Prácticamente todas las lecturas se
+alinean; solo una de Bart queda sin alinear, lo esperable con datos simulados a
+partir de la misma referencia.
+
+
+10. CALIDAD DEL ALINEAMIENTO CON QUALIMAP
+-------------------------------------------------------------------------------------
+QUÉ HACE: crea multi_config.txt (una línea por muestra con su nombre y la ruta a su
+BAM) y ejecuta Qualimap multi-bamqc, que analiza cada BAM (-r) y compara las cinco
+muestras en un único informe.
+
+COMANDO:
+for i in $(cat muestras.txt); do echo -e "$i\tMapped/Filtered/${i}_sorted.bam"; done > multi_config.txt
+cat multi_config.txt
+qualimap multi-bamqc -d multi_config.txt -r -outdir Resultados_qualimap
+
+RESULTADO: las cinco muestras son técnicamente equivalentes (13.231 lecturas
+alineadas en total, GC del 46 %). La calidad de mapeo media es muy baja (~0,6 sobre
+60) porque los transcritos de un mismo gen comparten exones y las lecturas encajan
+igual de bien en varias isoformas (MAPQ 0); la lectura se asigna bien al gen, pero no
+a un transcrito concreto, lo que justifica agregar los recuentos por gen. La cobertura
+media es baja (0,08 X) por el escaso número de lecturas frente a una referencia de
+5,1 Mb, y el tamaño de inserto es 0 por el alineamiento single-end.
+
+
+11. CUANTIFICACIÓN DE FRAGMENTOS POR GEN
+-------------------------------------------------------------------------------------
+11.1. Conteo inicial
+
+QUÉ HACE: para cada muestra, samtools view -F 2308 extrae los alineamientos
+primarios (excluye no alineadas, secundarias y suplementarias); awk traduce el
+transcrito de cada lectura a su gen con Transcrito_a_Gen.tsv y quita el /1 o /2 del
+nombre; sort -u deja cada fragmento una vez por gen; sort | uniq -c cuenta los
+fragmentos de cada gen. Después se comprueba el número de genes y la suma de Abraham.
+
+COMANDO:
+for i in $(cat muestras.txt); do samtools view -F 2308 Mapped/Filtered/${i}_sorted.bam | awk -F'\t' -v OFS='\t' 'NR==FNR{g[$1]=$2; next} {n=$1; sub(/\/[12]$/,"",n); print n, g[$3]}' Transcrito_a_Gen.tsv - | sort -u | cut -f2 | sort | uniq -c | awk -v OFS='\t' '{print $2,$1}' > Counts/${i}_genes.txt; done
+head Counts/AbrahamSimpson_genes.txt
+wc -l Counts/*_genes.txt
+awk '{s+=$2} END {print s}' Counts/AbrahamSimpson_genes.txt
+
+RESULTADO: los 37 genes tienen lecturas en las cinco muestras; la mayoría con ~32
+fragmentos (nivel basal de la simulación). La suma de Abraham es de 1.263 fragmentos.
+
+
+11.2. Comprobación 1: número de fragmentos distintos en Abraham
+
+QUÉ HACE: cuenta los fragmentos distintos en los FASTQ de Abraham (nombres de lectura
+de R1 y R2 sin /1 o /2 y sin repetir).
+
+COMANDO:
+zcat Trimmed/AbrahamSimpson_R1_filtered.fastq.gz Trimmed/AbrahamSimpson_R2_filtered.fastq.gz | awk 'NR%4==1' | sed -E 's#/[12]$##' | sort -u | wc -l
+
+RESULTADO: 1.256 fragmentos distintos, frente a 1.263 en la suma de conteos. Sobran
+7: algunos fragmentos se están contando dos veces.
+
+
+11.3. Comprobación 2: qué fragmentos se contaban dos veces
+
+QUÉ HACE: igual que el conteo inicial, pero el último awk cuenta en cuántos genes
+aparece cada fragmento y muestra solo los que aparecen en más de uno.
+
+COMANDO:
+samtools view -F 2308 Mapped/Filtered/AbrahamSimpson_sorted.bam | awk -F'\t' -v OFS='\t' 'NR==FNR{g[$1]=$2; next} {n=$1; sub(/\/[12]$/,"",n); print n, g[$3]}' Transcrito_a_Gen.tsv - | sort -u | awk -F'\t' '{c[$1]++; genes[$1]=genes[$1]" "$2} END{for(n in c) if(c[n]>1) print n, genes[n]}'
+
+RESULTADO: 7 fragmentos (0,6 %), justo la diferencia entre 1.263 y 1.256. Cada uno
+tiene una lectura asignada a su gen (GPR151, POMC, LEPR o PPARG) y la otra a FTO.
+Al no poder asignarse a un único gen, se descartan del conteo final, siguiendo el
+mismo criterio que herramientas como featureCounts. Esto explica que algunos genes de
+Abraham (GPR151, POMC, LEPR y PPARG) presenten valores ligeramente inferiores a 32.
+
+
+11.4. Conteo final corregido
+
+QUÉ HACE: repite el conteo añadiendo un awk que solo conserva los fragmentos
+asignados a un único gen (c[n]==1), descartando los ambiguos.
+
+COMANDO:
+for i in $(cat muestras.txt); do samtools view -F 2308 Mapped/Filtered/${i}_sorted.bam | awk -F'\t' -v OFS='\t' 'NR==FNR{g[$1]=$2; next} {n=$1; sub(/\/[12]$/,"",n); print n, g[$3]}' Transcrito_a_Gen.tsv - | sort -u | awk -F'\t' '{c[$1]++; gen[$1]=$2} END{for(n in c) if(c[n]==1) print gen[n]}' | sort | uniq -c | awk -v OFS='\t' '{print $2,$1}' > Counts/${i}_genes.txt; done
+wc -l Counts/*_genes.txt
+awk '{s+=$2} END {print s}' Counts/AbrahamSimpson_genes.txt
+
+RESULTADO: los 37 genes mantienen lecturas en las cinco muestras, y la suma de
+Abraham pasa a 1.249 fragmentos, que coincide con los 1.256 fragmentos distintos
+menos los 7 ambiguos. Cada fragmento se contabiliza una única vez y en un único gen.
+
+
+12. MATRIZ DE CONTEOS
+-------------------------------------------------------------------------------------
+QUÉ HACE: une los cinco ficheros de conteos en una sola tabla (genes en filas,
+muestras en columnas). echo crea la cabecera, paste junta los ficheros en columnas y
+cut elimina los nombres de gen repetidos. El ">" guarda el resultado en
+Counts/matriz_conteos.tsv. column -t solo la muestra en pantalla con las columnas
+alineadas.
+
+COMANDO:
+(echo -e "Gene\t$(paste -sd'\t' muestras.txt)"; paste $(for i in $(cat muestras.txt); do echo Counts/${i}_genes.txt; done) | cut -f1,2,4,6,8,10) > Counts/matriz_conteos.tsv
+column -t Counts/matriz_conteos.tsv
+
+RESULTADO: matriz de 37 genes x 5 muestras, archivo de entrada para DESeq2. La
+mayoría de los genes (28 de 37) presentan ~32 fragmentos en todas las muestras (nivel
+basal de la simulación); las pequeñas variaciones de 1-3 fragmentos se deben a los
+fragmentos ambiguos descartados. Nueve genes muestran diferencias claras y
+consistentes entre grupos: LEPR, POMC, PCSK1 y SH2B1 son más altos en Obeso 1, y
+MC4R, BDNF, NTRK2, LEP y CADM2 en Normopeso. Los mayores cambios corresponden a LEPR
+y MC4R.
+
+
+13. COPIA DE LOS ARCHIVOS A WINDOWS PARA EL ANÁLISIS EN R
+-------------------------------------------------------------------------------------
+QUÉ HACE: crea la carpeta Documentos\Actividad_R en Windows (desde WSL, el disco C:
+se ve como /mnt/c), guarda su ruta en la variable D y copia en ella la matriz de
+conteos y el diseño de las muestras, que son los dos archivos de entrada del script
+de R. ls comprueba que se han copiado.
+
+COMANDO:
+mkdir -p /mnt/c/Users/$(cmd.exe /c "echo %USERNAME%" 2>/dev/null | tr -d '\r')/Documents/Actividad_R/Counts
+cd ~/Actividad_RNAseq
+D=/mnt/c/Users/$(cmd.exe /c "echo %USERNAME%" 2>/dev/null | tr -d '\r')/Documents/Actividad_R
+cp Counts/matriz_conteos.tsv $D/Counts/
+cp Design.csv $D/
+ls $D $D/Counts
+
+RESULTADO: en C:\Users\iriam\Documents\Actividad_R están Design.csv y la carpeta
+Counts con matriz_conteos.tsv.
+
+
+===================================================================================
+FIN DEL PROCESADO EN WSL
+El análisis de expresión diferencial continúa en R (RStudio) con el script
+analisis_DESeq2.R, que lee Counts/matriz_conteos.tsv y Design.csv.
+===================================================================================

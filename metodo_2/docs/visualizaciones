@@ -1,0 +1,69 @@
+# Visualizaciones
+
+[← Volver al README](../README.md)
+
+Todas las figuras se generaron en R a partir de los conteos normalizados transformados con log2(n + 1). El código está en [`scripts/analisis_DESeq2.Rmd`](../scripts/analisis_DESeq2.Rmd).
+
+## 1. Análisis de componentes principales (PCA)
+
+![PCA](../resultados/figuras/Fig_PCA.png)
+
+**Cómo se lee:** el PCA resume las diferencias entre muestras en dos ejes. Las muestras cercanas tienen perfiles de expresión parecidos. El porcentaje de cada eje indica la parte de la variación total que explica.
+
+**Interpretación:**
+
+* **PC1 explica el 96 % de la variación y separa perfectamente Obeso 1 (izquierda) de Normopeso (derecha).** Casi toda la variación de los datos se debe a la diferencia entre grupos.
+* Abraham y Homer están superpuestos, igual que Bart y Maggie.
+* Lisa se separa ligeramente en PC2 (4 %) por sus valores intermedios de LEPR (24) y MC4R (16).
+* Una separación tan marcada es propia de datos simulados, y coincide además con la diferencia de edad entre grupos (adultos frente a niños).
+
+## 2. Volcano plot
+
+![Volcano plot](../resultados/figuras/Fig_Volcano.png)
+
+**Cómo se lee:** cada punto es un gen. El eje horizontal indica el tamaño del cambio (a la derecha, mayor expresión en Obeso 1) y el vertical la significación (más arriba, más fiable). Las líneas discontinuas marcan los umbrales (|log2FC| = 0,58; padj = 0,05).
+
+**Interpretación:**
+
+* **4 genes sobreexpresados en Obeso 1 (rojo):** LEPR, SH2B1, PCSK1 y POMC. LEPR destaca como el gen más significativo, con casi el triple de expresión.
+* **5 genes infraexpresados en Obeso 1 (azul):** MC4R, BDNF, NTRK2, LEP y CADM2. MC4R presenta la mayor reducción (≈ ×0,3).
+* Los 28 genes sin cambio se superponen en el origen, igual que algunos genes diferenciales con valores idénticos (BDNF, NTRK2, LEP y CADM2), lo que refleja el carácter simulado de los datos.
+
+## 3. Heatmap con agrupamiento jerárquico
+
+![Heatmap](../resultados/figuras/Fig_Heatmap.png)
+
+**Cómo se lee:** el color indica si cada gen está por encima (rojo) o por debajo (azul) de su media en cada persona (z-score). Los árboles agrupan las muestras y los genes con patrones similares.
+
+**Interpretación:**
+
+* **El agrupamiento jerárquico, sin conocer el grupo de cada muestra, separa a Abraham y Homer de Bart, Lisa y Maggie** (clasificación correcta al 100 %).
+* Los genes se dividen en dos bloques de expresión opuesta: LEPR, POMC, SH2B1 y PCSK1 (más altos en Obeso 1) frente a MC4R, NTRK2, LEP, BDNF y CADM2 (más altos en Normopeso).
+* La anotación de edad muestra que el grupo coincide con la edad, una limitación del diseño. El sexo no explica el patrón: Bart (varón) se agrupa con Lisa y Maggie.
+
+| Agrupamiento | Normopeso | Obeso 1 |
+|---|---|---|
+| Grupo de muestras 1 | 0 | 2 |
+| Grupo de muestras 2 | 3 | 0 |
+
+## 4. Tabla de expresión por persona y gen
+
+![Tabla de expresión](../resultados/figuras/Fig_Tabla_expresion.png)
+
+**Cómo se lee:** muestra los conteos normalizados reales de cada gen diferencial en cada individuo, ordenados por grupo y por sentido del cambio.
+
+**Interpretación:**
+
+* En los genes que suben, Obeso 1 presenta 55-56 fragmentos frente a ≈ 32 en Normopeso; en los que bajan ocurre lo contrario (32 frente a 56).
+* Los mayores cambios corresponden a **LEPR** (55-56 frente a 16-24) y **MC4R** (8 frente a 16-32).
+* Los valores son muy consistentes dentro de cada grupo; Lisa es la única excepción parcial, con valores intermedios en LEPR y MC4R.
+
+## Coherencia entre análisis
+
+| Análisis | Resultado |
+|---|---|
+| DESeq2 y volcano plot | 9 genes cambian: 4 suben y 5 bajan en Obeso 1 |
+| PCA | PC1 (96 %) separa los dos grupos |
+| Heatmap y agrupamiento | Muestras y genes se agrupan de forma no supervisada en esos mismos bloques |
+
+Tres análisis distintos conducen al mismo resultado. Ver [Interpretación biológica](interpretacion.md).
