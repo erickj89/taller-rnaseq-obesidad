@@ -1,4 +1,4 @@
-# 01. Control de calidad con los datos crudos
+# 1. Control de calidad con los datos crudos
 
 ## Gráficos de control de calidad (MultiQC)
 
