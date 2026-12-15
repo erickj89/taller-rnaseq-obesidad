@@ -28,6 +28,10 @@ Alineamiento de lecturas, cuantificación por gen y análisis de expresión dife
 
 Preprocesamiento de lecturas, cuantificación de transcritos y análisis de expresión diferencial mediante edgeR.
 
+### Método 4: Alineamiento HISAT2. Salmon + tximport + DESeq2 sin ajuste.
+
+Alineamiento con HISAT2. Cuantificación mediante Salmon, agrupación con tximport y análisis con DESeq2 sin ajuste.
+
 ## Análisis comparativo
 
 Se estudiarán las diferencias relacionadas con:
