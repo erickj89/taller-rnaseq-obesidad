@@ -53,5 +53,5 @@ install.packages(c("ggplot2", "pheatmap", "ggrepel", "tidyr"))
 
 ## Autor
 
-Iván Monge Lobo, [@tu-usuario](https://github.com/tu-usuario)
+Iván Monge Lobo, [@IvanML93](https://github.com/IvanML93)
 
