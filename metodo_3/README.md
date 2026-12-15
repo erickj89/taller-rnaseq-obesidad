@@ -24,12 +24,12 @@ El flujo se organiza en cinco etapas secuenciales, desde las lecturas crudas *pa
 
 La documentación detallada de cada etapa y decisión se encuentra en [`docs/`](docs/):
 
-- [Control de calidad de los datos crudos y filtrado](docs/control_calidad.md)
-- [Cuantificación de transcritos con Salmon](docs/cuantificacion_salmon.md)
-- [Agregación a nivel de gen de  tximport](docs/importacion_tximport.md)
-- [Expresión diferencial con edgeR](docs/expresion_diferencial.md)
-- [Generación e interpretación de visualizaciones](docs/visualizaciones.md)
-- [Interpretación biológica y enriquecimiento funcional](docs/interpretacion_enriquecimiento.md)
+- [Control de calidad de los datos crudos](docs/)
+- [Control de calidad post-recorte](docs/)
+- [Indexación y cuantificación de transcritos con Salmon](docs/)
+- [Importación con tximport y normalización TMM](docs/)
+- [Expresión diferencial con edgeR](docs/)
+- [Visualizaciones e interpretación biológica](docs/)
 
 ## Reproducibilidad
 
