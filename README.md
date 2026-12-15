@@ -49,4 +49,5 @@ Cada metodología conserva sus propios scripts, resultados y documentación para
 - `metodo_1/`: análisis Salmon + DESeq2.
 - `metodo_2/`: análisis BWA + DESeq2.
 - `metodo_3/`: análisis Salmon + edgeR.
+- `metodo_4/`: análisis Salmon + DESeq2 sin ajuste.
 - `comparacion/`: análisis conjunto de las diferencias metodológicas y estadísticas.
