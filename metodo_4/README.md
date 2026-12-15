@@ -1,6 +1,5 @@
 # Método 4: Alineamiento HISAT2. Salmon + tximport + DESeq2 sin ajuste
 
-· Taller RNA-seq obesidad · Autor: Iván Monge Lobo
 
 Análisis de expresión génica diferencial con datos simulados de RNA-seq de 8 personajes de Los Simpson, generados artificialmente para modelar diferencias genéticas relacionadas con la obesidad. El análisis se centra en un panel de 37 genes asociados a la obesidad.
 
