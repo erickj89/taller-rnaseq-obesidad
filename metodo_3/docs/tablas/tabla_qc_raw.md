@@ -1,4 +1,4 @@
-# Resumen de métricas de control de calidad en crudo (MultiQC)
+# Tabla de métricas de control de calidad en crudo (MultiQC)
 
 | Muestra | Sentido | Duplicación | % GC | Secuencias (MultiQC) |
 | :--- | :---: | :---: | :---: | :---: |
