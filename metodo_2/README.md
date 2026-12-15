@@ -81,3 +81,7 @@ metodo_2/
 Este método constituye una de las rutas analíticas documentadas en el repositorio. A diferencia del Método 1, que cuantifica con Salmon y tximport sobre FASTQ reconstruidos, este método alinea las lecturas como single-end para conservar las que no tienen pareja y cuantifica fragmentos únicos por gen. Sus resultados permiten comparar cómo influyen el tratamiento de las lecturas sin pareja, la estrategia de cuantificación y el ajuste de la dispersión sobre la identificación de genes diferencialmente expresados.
 
 **Limitaciones:** reducido tamaño muestral (2 frente a 3), datos simulados de baja profundidad (≈ 1.250 fragmentos por muestra), confusión entre grupo y edad (Obeso 1: adultos; Normopeso: niños) y análisis válido solo a nivel de gen, no de transcrito.
+
+## Autor
+
+Iria Moya, [@iriamoya](https://github.com/iriamoya)
