@@ -6,9 +6,11 @@ Documentar de forma reproducible el flujo de cuantificación de transcritos y an
 
 ## Datos analizados
 
-- **Grupos / condiciones:** *[Indica aquí tus grupos, p. ej., Caso/Tratamiento vs. Control, o los sujetos/muestras asignados a cada condición]*
-- **Referencia:** *[Indica el transcriptoma/genoma de referencia, número de transcritos y genes analizados, p. ej., X transcritos correspondientes a Y genes]*
-- **Organización de datos:** Los archivos crudos (`.fastq.gz`) y los resultados pesados generados se mantienen fuera o excluidos del control de versiones según `.gitignore`, conservando en el repositorio el código, las tablas resumen/resultados clave y la documentación.
+## Datos analizados
+
+- **Sobrepeso/Obeso 1 (`n = 2`):** Abraham Simpson y Homero Simpson.
+- **Normopeso (`n = 3`):** Bart Simpson, Lisa Simpson y Maggie Simpson.
+- **Referencia:** 706 transcritos correspondientes a 37 genes.
 
 ## Desarrollo del análisis
 
