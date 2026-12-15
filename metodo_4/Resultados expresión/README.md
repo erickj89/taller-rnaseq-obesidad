@@ -1,7 +1,5 @@
 Análisis de expresión génica diferencial: Salmon-Tximport-DESeq2
 ================
-Iván Monge Lobo
-15/12/2026
 
 - [Introducción y objetivo](#introducción-y-objetivo)
 - [Carga de librerías](#carga-de-librerías)
