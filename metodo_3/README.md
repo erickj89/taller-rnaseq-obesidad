@@ -2,9 +2,9 @@
 
 ## Objetivo
 
-Documentar de forma reproducible el flujo de cuantificación de transcritos y análisis de expresión diferencial mediante **Salmon**, **tximport** y **edgeR**, evaluando cómo influyen el control de calidad/limpieza de lecturas FASTQ, la agregación a nivel génico y las decisiones de modelado estadístico en los genes diferencialmente expresados (DEGs).
+## Objetivo
 
-## Datos analizados
+Documentar y ejecutar de forma reproducible un flujo de análisis de expresión diferencial en RNA-seq (**Método 3**) sobre lecturas *paired-end* mediante control de calidad con **FastQC**/**MultiQC**, recorte conservador con **Trimmomatic**, cuantificación con **Salmon**, agregación a nivel génico con **tximport** (`lengthScaledTPM`) y contraste estadístico quasi-verosímil con **edgeR** (`glmQLFit` / `glmQLFTest`, `FDR < 0,05` y `|log2FC| > 0,58`) para comparar **Sobrepeso/Obeso 1** frente a **Normopeso** sobre la referencia de 706 transcritos (37 genes), manteniendo la trazabilidad del entorno y los resultados dentro de una rama independiente del repositorio.
 
 ## Datos analizados
 
