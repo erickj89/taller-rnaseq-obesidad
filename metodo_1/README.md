@@ -52,3 +52,7 @@ Los archivos de entrada y los resultados generados se mantienen separados del c�
 ## Alcance
 
 Este método constituye una de las rutas analíticas documentadas en el repositorio. Sus resultados permiten estudiar la influencia del procesamiento de lecturas, la cuantificación y el modelado estadístico sobre la identificación de genes diferencialmente expresados.
+
+## Autor
+
+Erick Fernández, [@erickj89](https://github.com/erickj89)
