@@ -1,6 +1,6 @@
-# Actividad2: pipeline de control de calidad, mapeo y evaluación de lecturas
+# Pipeline de control de calidad, mapeo y evaluación de lecturas
 
-Flujo de trabajo en shell para el control de calidad de lecturas Illumina (FASTQ), su alineamiento contra una secuencia de referencia con HISAT2, la conversión a BAM y la evaluación de la calidad del mapeo.
+Flujo de trabajo en shell para el control de calidad de lecturas (FASTQ), su alineamiento contra una secuencia de referencia con HISAT2, la conversión a BAM y la evaluación de la calidad del mapeo.
 
 ## Tabla de contenidos
 - [Requisitos](#requisitos)
