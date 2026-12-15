@@ -1,4 +1,4 @@
-# 02. Recorte de lecturas con Trimmomatic
+# 2. Recorte de lecturas con Trimmomatic
 
 ## Objetivo
 Eliminar adaptadores de secuenciación (`TruSeq3-PE`) y recortar bases de baja calidad en las 5 muestras pareadas (`AbrahamSimpson`, `BartSimpson`, `HomerSimpson`, `LisaSimpson`, `MaggieSimpson`) partiendo de `00_inputs/Fastqs/`. Las lecturas pareadas válidas se guardan en `02_trimmomatic/` y las lecturas huérfanas (`unpaired`) en `02_trimmomatic/unpaired/`.
