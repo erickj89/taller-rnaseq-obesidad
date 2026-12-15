@@ -1,4 +1,4 @@
-# Método 3: Análisis de Expresión Diferencial en RNA-seq (Salmon + tximport + edgeR)
+# Método 3: Salmon + tximport + edgeR
 
 ## Objetivo
 
