@@ -36,9 +36,13 @@ Criterio de significación: `padj < 0.05` y `|log2FC| > 0.58`.
 
 ## Requisitos
 
+- Linux, macOS o WSL
+- [Conda](https://docs.conda.io/) o Miniconda
+- Herramientas: FastQC, fastp, MultiQC, HISAT2, Qualimap.
+- Salmon
 - R y RStudio
 - Paquetes: `tximport`, `DESeq2`, `EnhancedVolcano`, `ggplot2`, `pheatmap`, `ggrepel`, `tidyr`
-- Salmon (por ejemplo, con conda)
+
 
 ```r
 if (!require("BiocManager", quietly = TRUE)) install.packages("BiocManager")
