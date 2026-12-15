@@ -96,7 +96,7 @@ for i in $(cat muestras.txt); do
 done
 ```
 
-### 6. Conversión a BAM y ordenación
+### 6. Conversión a BAM y ordenar alineamientos
 
 ```bash
 mkdir -p BAM/Sorted
@@ -122,13 +122,25 @@ done
 
 ### 8. Informe conjunto de todas las muestras
 
-Crea un fichero `MultiR.txt` con una muestra por línea, separando con tabulación el nombre y la ruta completa de su BAM. Después ejecuta:
+Crear un fichero `MultiR.txt` con una muestra por línea, separando con tabulación el nombre y la ruta completa de su BAM. Después ejecutar:
 
 ```bash
 cd BAM/Sorted/Quality
 qualimap multi-bamqc -d MultiR.txt -r
 multiqc /home/monge/Actividad2/BAM/Sorted/Quality -o multiqc_out
 ```
+
+<p align="center">
+  <img width="887" height="721" alt="Imagen 1" src="https://github.com/user-attachments/assets/4744f3d8-4d21-4ac2-ad0e-fed5cf3d6002" />
+</p>
+
+<p align="center">
+  <img width="887" height="721" alt="Imagen 2" src="https://github.com/user-attachments/assets/2517290c-689d-488a-85a7-014140f2aa23" />
+</p>
+
+<p align="center">
+  <img width="886" height="722" alt="Imagen 3" src="https://github.com/user-attachments/assets/2e0abaf8-4d58-4aac-be55-1fdb4dbe22f6" />
+</p>
 
 ## Resultados
 
