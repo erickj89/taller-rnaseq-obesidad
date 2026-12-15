@@ -141,9 +141,8 @@ multiqc /home/monge/Actividad2/BAM/Sorted/Quality -o multiqc_out
 
 - Ajusta el número de hilos (`-t`, `--threads`, `-p`) a los de tu equipo.
 - Cambia la ruta absoluta `/home/monge/...` por la tuya.
-- Prokka, Bakta, Unicycler, QUAST, BWA y Bandage están instalados para análisis posteriores (ensamblado y anotación) que no se incluyen en este flujo.
 
 ## Autor
 
-Monge, [@tu-usuario](https://github.com/tu-usuario)
+IvanML93, [@IvanML93](https://github.com/IvanML93)
 
