@@ -41,8 +41,6 @@ Actividad2/
 └── Sorted/
 └── Quality/ # Informes Qualimap
 
-text
-
 ## Flujo de trabajo
 
 ### 1. Control de calidad con FastQC
