@@ -14,17 +14,13 @@ Documentar y ejecutar de forma reproducible un flujo de análisis de expresión 
 
 ## Desarrollo del análisis
 
-El flujo se ha estructurado en etapas verificables para poder rastrear cualquier cambio entre versiones del análisis:
+El flujo se organiza en cinco etapas secuenciales, desde las lecturas crudas *paired-end* (`151 pb`) hasta la obtención de genes diferencialmente expresados:
 
-1. **Control de calidad inicial:** Evaluación de lecturas crudas con **FastQC** y consolidación de métricas con **MultiQC** (revisión de calidad por base, contenido GC, adaptadores y duplicación).
-2. **Cuantificación de transcritos:** Estimación de abundancias con **Salmon** (`salmon quant`) sobre los archivos FASTQ, registrando tasas de mapeo y parámetros empleados.
-3. **Importación y agregación a gen:** Carga de los archivos `quant.sf` en R mediante **tximport** para obtener matrices de recuentos y *offsets* / longitudes efectivas adaptadas a **edgeR**.
-4. **Filtrado y normalización en edgeR:** Filtrado de genes con baja expresión (`filterByExpr`), normalización de composición de librerías (`calcNormFactors` — TMM) y estimación de dispersiones (`estimateDisp`).
-5. **Análisis de expresión diferencial:** Ajuste del modelo estadístico en **edgeR** *(indica si usaste diseño clásico con `exactTest` o modelos lineales generalizados con `glmQLFit` / `glmQLFTest`)* y registro de los genes significativos bajo los umbrales definidos *(p. ej., FDR < 0.05 y |log2FC| > X)*.
-6. **Comprobaciones y depuración de FASTQ / datos:** *[Adapta este bloque a lo que hayas verificado en tu flujo: p. ej., revisión de emparejamiento R1/R2, duplicados, nombres de muestras o consistencia de identificadores entre Salmon, tximport y anotación]*.
-7. **Pruebas de sensibilidad y contrastes:** Comparación del impacto de modificar criterios clave (filtrado de baja expresión, método de normalización, modelo de dispersión/ajuste o umbral de FDR/log2FC) sobre el número y la identidad de los genes significativos.
-
-Cada configuración analítica se documenta por separado para evitar mezclar resultados preliminares con versiones depuradas.
+1. **Control de calidad inicial (`FastQC` + `MultiQC`):** Se evalúan las 10 lecturas crudas (R1 y R2, `151 pb`) y se consolidan las métricas con `MultiQC` (calidad Phred, adaptadores, duplicación, contenido GC y bases `N`) para establecer una línea base antes de recortar.
+2. **Recorte conservador (`Trimmomatic PE`):** Se aplican `ILLUMINACLIP:TruSeq3-PE.fa:2:30:10`, `LEADING:3`, `TRAILING:3`, `SLIDINGWINDOW:4:20` y `MINLEN:50` para eliminar adaptadores y tramos de baja calidad conservando pares sincronizados (`*_paired.fastq.gz`) y longitudes útiles (`>= 50 pb`).
+3. **Control de calidad post-filtrado (`FastQC` + `MultiQC`):** Se revisan las lecturas `*_paired.fastq.gz` para comprobar la retención de pares, el rango de longitudes (`50–150 pb`), la calidad resultante y la ausencia de bases ambiguas (`N`) antes de cuantificar.
+4. **Cuantificación de transcritos (`Salmon`):** Se construye el índice sobre `Referencia.fasta` (`-k 31`) y se estiman las abundancias de los `706` transcritos por muestra (`-l A`), vinculándolos a los `37` genes mediante `Transcrito_a_Gen.tsv`.
+5. **Expresión diferencial (`tximport` + `edgeR`):** Se agregan los recuentos a nivel de gen (`countsFromAbundance = "lengthScaledTPM"`), se filtran genes poco informativos (`filterByExpr`), se normalizan las librerías mediante **TMM** (`calcNormFactors`) y se ajusta un modelo lineal generalizado quasi-verosímil (`glmQLFit` / `glmQLFTest`) para comparar **Sobrepeso/Obeso 1** frente a **Normopeso**. Con `FDR < 0,05` y `|log2FC| > 0,58` se identifican **7 genes diferenciales** (`LEPR` y `PCSK1` sobreexpresados; `MC4R`, `BDNF`, `NTRK2`, `LEP` y `CADM2` infraexpresados), detallados en **Resumen de resultados** y guardados en `05_resultados_R/`.
 
 ## Documentación
 
