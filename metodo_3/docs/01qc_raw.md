@@ -1,7 +1,7 @@
 # 1. Control de calidad con los datos crudos
 
 ## Objetivo
-la calidad técnica de las lecturas crudas con **FastQC** y **MultiQC** para detectar adaptadores y regiones de baja calidad.
+Evaluar la calidad técnica de las lecturas crudas con **FastQC** y **MultiQC** para detectar adaptadores y regiones de baja calidad.
 
 ## Gráficos de control de calidad (MultiQC)
 
