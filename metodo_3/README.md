@@ -29,7 +29,7 @@ La documentación detallada de cada etapa y decisión se encuentra en [`docs/`](
 - [Control de calidad post-recorte](docs/03qc_post_trimm.md)
 - [Indexación y cuantificación de transcritos con Salmon](docs/04index_quant_salmon.md)
 - [Expresión diferencial con edgeR](docs/05edgeR.md)
-- [Visualizaciones e interpretación biológica](docs/)
+- [Visualizaciones e interpretación biológica](docs/06visualization_interpr.md)
 
 ## Reproducibilidad
 
