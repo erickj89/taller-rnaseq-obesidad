@@ -1,6 +1,4 @@
-# Método 3: Salmon + tximport + edgeR
-
-## Objetivo
+# Método 3: Análisis de Expresión Diferencial en RNA-seq (Salmon + tximport + edgeR)
 
 ## Objetivo
 
@@ -26,14 +24,12 @@ El flujo se organiza en cinco etapas secuenciales, desde las lecturas crudas *pa
 
 La documentación detallada de cada etapa y decisión se encuentra en [`docs/`](docs/):
 
-- [Control de calidad](docs/control_calidad.md)
-- [Cuantificación con Salmon](docs/cuantificacion_salmon.md)
-- [Importación con tximport](docs/importacion_tximport.md)
+- [Control de calidad de los datos crudos y filtrado](docs/control_calidad.md)
+- [Cuantificación de transcritos con Salmon](docs/cuantificacion_salmon.md)
+- [Agregación a nivel de gen de  tximport](docs/importacion_tximport.md)
 - [Expresión diferencial con edgeR](docs/expresion_diferencial.md)
-- [Visualizaciones](docs/visualizaciones.md)
-- [Interpretación y enriquecimiento funcional](docs/interpretacion_enriquecimiento.md)
-- [Comprobaciones y depuración de datos](docs/comprobaciones_datos.md)
-- [Pruebas de sensibilidad](docs/pruebas_sensibilidad.md)
+- [Generación e interpretación de visualizaciones](docs/visualizaciones.md)
+- [Interpretación biológica y enriquecimiento funcional](docs/interpretacion_enriquecimiento.md)
 
 ## Reproducibilidad
 
@@ -41,6 +37,6 @@ La carpeta [`scripts/`](scripts/) contiene el código reproducible utilizado en 
 
 - Scripts de shell/Bash para control de calidad y cuantificación con **Salmon**.
 - Scripts en R para importación con **tximport**, modelado con **edgeR**, pruebas de sensibilidad y generación de figuras.
-- *(Opcional)* Scripts auxiliares en Python o R para verificaciones de integridad, formatos o limpieza.
 
-Para ejecutar el flujo de forma ordenada, se recomienda revisar primero los parámetros y rutas al inicio de cada script y documentar cualquier cambio relevante en `docs/` junto con commits descriptivos en la rama del Método 3.
+Autor: Iván Crespo Morcillo [@ivancresmor](https://github.com/ivancresmor)
+
