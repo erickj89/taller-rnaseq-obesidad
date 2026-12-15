@@ -40,7 +40,6 @@ Actividad2/
 └── BAM/
 └── Sorted/
 └── Quality/ # Informes Qualimap
-
 ## Flujo de trabajo
 
 ### 1. Control de calidad con FastQC
