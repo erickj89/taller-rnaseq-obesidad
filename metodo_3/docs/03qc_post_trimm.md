@@ -1,7 +1,21 @@
-# 03. Control de calidad post-recorte con FastQC y MultiQC
+# 3. Control de calidad post-recorte con FastQC y MultiQC
 
 ## Objetivo
 Evaluar la calidad de las lecturas pareadas recortadas (`*_R1_paired.fastq.gz` y `*_R2_paired.fastq.gz`) ubicadas en `02_trimmomatic/` tras el paso con Trimmomatic, y generar un informe agregado en `03_qc_trimmed/` para comparar el estado de las muestras respecto al control crudo (`01_qc_raw/`).
+
+# Gráficos de control de calidad (MultiQC)
+
+### Calidad por posición (`Per Base Sequence Quality`)
+![Calidad por posición](figuras/fastqc_per_base_sequence_quality_plot_post_trimm.png)
+
+### Contenido de adaptadores (`Adapter Content`)
+![Contenido de adaptadores](figuras/fastqc_adapter_content_plot_post_trimm.png)
+
+### Niveles de duplicación (`Sequence Duplication Levels`)
+![Niveles de duplicación](figuras/fastqc_sequence_duplication_levels_plot_post_trimm.png)
+
+### Contenido GC por secuencia (`Per Sequence GC Content`)
+![Contenido GC por secuencia](figuras/fastqc_per_sequence_gc_content_plot_post_trimm.png)
 
 ## Ejecución en WSL
 Se crea el directorio de salida `03_qc_trimmed/`, se ejecuta **FastQC** sobre los 10 archivos FASTQ pareados de las 5 muestras y se consolida el resultado con **MultiQC**:
