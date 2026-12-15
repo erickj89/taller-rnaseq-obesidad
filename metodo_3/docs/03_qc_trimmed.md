@@ -18,3 +18,16 @@ multiqc 03_qc_trimmed/ -o 03_qc_trimmed/
 * **`02_trimmomatic/{AbrahamSimpson,HomerSimpson,MaggieSimpson,BartSimpson,LisaSimpson}_{R1,R2}_paired.fastq.gz`:** Selecciona mediante expansión de llaves en Bash los archivos `R1` y `R2` pareados de las 5 muestras.
 * **`--outdir 03_qc_trimmed/`:** Guarda los informes individuales de FastQC en `03_qc_trimmed/`.
 * **`multiqc 03_qc_trimmed/ -o 03_qc_trimmed/`:** Agrupa las métricas de las 10 salidas de FastQC en `multiqc_report.html` y `multiqc_data/` dentro de `03_qc_trimmed/`.
+
+### Interpretación de resultados
+
+Tras el filtrado y recorte con Trimmomatic, las 10 bibliotecas pareadas (`R1_paired` y `R2_paired`) conservan una calidad técnica alta, estable y homogénea entre las 5 muestras y entre ambos sentidos de lectura:
+
+* **Calidad por posición y por secuencia:** Las curvas de calidad media se mantienen constantes en torno a Phred ~35–36 desde el inicio hasta el final de las lecturas (~150 pb), íntegramente dentro de la zona verde (> Q30) y con el grueso de las secuencias concentradas en puntuaciones medias de 35–36.
+* **Niveles de duplicación:** La tasa de duplicación permanece mínima (0,2 % – 0,8 %), sin alteraciones respecto a los datos de partida.
+* **Contenido en GC:** El porcentaje medio de GC se mantiene constante en todas las muestras (45,0 % – 46,0 %), preservando la misma distribución por secuencia (pico principal en ~40–45 % y hombro secundario hacia valores más altos) y la total superposición entre curvas, lo que confirma que el recorte no ha introducido sesgos de composición.
+* **Contenido de adaptadores:** La señal residual de adaptadores es prácticamente nula (< 1 % en la mayoría de muestras y < 1,7 % en el punto máximo hacia los 140 pb), quedando por debajo de cualquier umbral crítico. *(Nota: MultiQC reporta `0.0M` en el recuento de lecturas por redondeo de escala al tratarse de un conjunto de datos reducido).*
+
+### Conclusión del paso
+
+Las lecturas pareadas filtradas (`_paired`) superan el control de calidad post-procesado sin degradación de señal ni sesgos técnicos, quedando listas para proceder con la cuantificación de transcritos mediante Salmon.
