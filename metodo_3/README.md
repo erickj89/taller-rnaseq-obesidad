@@ -38,5 +38,6 @@ La carpeta [`scripts/`](scripts/) contiene el código reproducible utilizado en 
 - Scripts de shell/Bash para control de calidad y cuantificación con **Salmon**.
 - Scripts en R para importación con **tximport**, modelado con **edgeR**, pruebas de sensibilidad y generación de figuras.
 
-Autor: Iván Crespo Morcillo [@ivancresmor](https://github.com/ivancresmor)
+## Autor
+Iván Crespo Morcillo [@ivancresmor](https://github.com/ivancresmor)
 
