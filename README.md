@@ -26,7 +26,7 @@ Alineamiento de lecturas, cuantificación por gen y análisis de expresión dife
 
 ### [Método 3: Trimmomatic + Salmon + edgeR](metodo_3/)
 
-Preprocesamiento de lecturas, cuantificación de transcritos y análisis de expresión diferencial mediante edgeR.
+Preprocesamiento con Trimmomatic, cuantificación de transcritos con Salmon y análisis de expresión diferencial mediante tximport y edgeR
 
 ### [Método 4: Alineamiento HISAT2. Salmon + tximport + DESeq2 sin ajuste](metodo_4/)
 
