@@ -34,7 +34,7 @@ Alineamiento con HISAT2. Cuantificación mediante Salmon, agrupación con tximpo
 
 ## Análisis comparativo
 
-Se estudiarán las diferencias relacionadas con:
+Se estudiaron las diferencias relacionadas con:
 
 - El procesamiento y la validación de los FASTQ.
 - Las herramientas de alineamiento y cuantificación.
@@ -50,4 +50,4 @@ Cada metodología conserva sus propios scripts, resultados y documentación para
 - `metodo_2/`: análisis BWA + DESeq2.
 - `metodo_3/`: análisis Salmon + edgeR.
 - `metodo_4/`: análisis Salmon + DESeq2 sin ajuste.
-- `comparacion/`: análisis conjunto de las diferencias metodológicas y estadísticas.
+- [comparativa.md](comparativa.md): análisis comparativo, discusión, conclusiones y referencias bibliográficas.
