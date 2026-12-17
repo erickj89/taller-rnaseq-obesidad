@@ -6,16 +6,18 @@ Análisis de expresión génica diferencial con datos simulados de RNA-seq de 8 
 ## Tabla de contenidos
 
 - [Objetivo](#objetivo)
-- [Diseño experimental](#diseño-experimental)
+- [Datos analizados](#datos-analizados)
 - [Flujo de trabajo](#flujo-de-trabajo)
+- [Documentación](#documentación)
+- [Reroducibilidad](#reproducibilidad)
 - [Requisitos](#requisitos)
 - [Autor](#autor)
 
 ## Objetivo
 
-Identificar qué genes relacionados con la obesidad están más o menos expresados en el grupo Obeso1 respecto a Normopeso, y valorar si los resultados apoyan su papel en el fenotipo.
+Identificar qué genes relacionados con la obesidad están más o menos expresados en el grupo Obeso1 respecto a Normopeso, y valorar si los resultados apoyan su papel en el fenotipo. Para ello se realiza un control de calidad con FastQC/MultiQC, cuantificación con Salmon de 706 transcritos (37 genes), agregación con tximport y expresión génica diferencial de Obeso 1 frente a Normopeso con DESeq2 y sus parámetros sin ajustes estadísticos.
 
-## Diseño experimental
+## Datos analizados
 
 | Grupo | Muestras | n |
 |-------|----------|---|
@@ -33,6 +35,21 @@ Criterio de significación: `padj < 0.05` y `|log2FC| > 0.58`.
 5. Expresión diferencial con DESeq2.
 6. Visualización: MA plot, volcano plot y heatmap, además de una tabla de expresión por persona y gen.
 
+## Documentación
+
+La documentación detallada de cada etapa y decisión se encuentra en [docs/]:
+
+1. Control de calidad de las lecturas con FastQC y MultiQC. Alineamiento con HISAT2.
+2. Cuantificación de transcritos con Salmon (`quant.sf` por muestra).
+3. Agrupación por gen con tximport, expresión diferencial con DESEq2.
+4. Visualización de resultados
+
+## Reproducibilidad
+La carpeta [scripts/] contiene el código reproducible utilizado en el análisis:
+
+1. Scripts de shell/Bash para control de calidad y cuantificación con Salmon.
+2. Scripts en R para agregación con tximport, modelado con DESEq2 y representación gráfica.
+   
 ## Requisitos
 
 - Linux, macOS o WSL
