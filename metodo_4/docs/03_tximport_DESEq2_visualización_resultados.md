@@ -1,4 +1,4 @@
-3. Análisis de expresión génica diferencial: Salmon-Tximport-DESeq2 y visualización de resultados
+## 3. Análisis de expresión génica diferencial: Salmon-Tximport-DESeq2 y visualización de resultados
 
 - [Introducción y objetivo](#introducción-y-objetivo)
 - [Carga de librerías](#carga-de-librerías)
