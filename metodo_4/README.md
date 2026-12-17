@@ -37,18 +37,18 @@ Criterio de significación: `padj < 0.05` y `|log2FC| > 0.58`.
 
 ## Documentación
 
-La documentación detallada de cada etapa y decisión se encuentra en [docs/]:
+La documentación detallada de cada etapa y decisión se encuentra en [`docs/`](docs/):
 
-1. Control de calidad de las lecturas con FastQC y MultiQC. Alineamiento con HISAT2.
-2. Cuantificación de transcritos con Salmon (`quant.sf` por muestra).
-3. Agrupación por gen con tximport, expresión diferencial con DESEq2.
-4. Visualización de resultados
+1. [Control de calidad de las lecturas con FastQC y MultiQC. Alineamiento con HISAT2](docs/01_QC_raw_HISAT2.md)
+2. [Cuantificación de transcritos con Salmon (`quant.sf` por muestra](docs/02_quant_salmon.md)
+3. [Agrupación por gen con tximport, expresión diferencial con DESEq2](docs/03_tximport_DESEq2_visualización_resultados.md)
+4. [Visualización de resultados](docs/03_tximport_DESEq2_visualización_resultados.md)
 
 ## Reproducibilidad
-La carpeta [scripts/] contiene el código reproducible utilizado en el análisis:
+La carpeta [`scripts/`](scripts/)contiene el código reproducible utilizado en el análisis:
 
-1. Scripts de shell/Bash para control de calidad y cuantificación con Salmon.
-2. Scripts en R para agregación con tximport, modelado con DESEq2 y representación gráfica.
+1. Scripts de shell/Bash para control de calidad, alineamiento HISAT2 y cuantificación con Salmon
+2. Scripts en R para agregación con tximport, modelado con DESEq2 y representación gráfica
    
 ## Requisitos
 
