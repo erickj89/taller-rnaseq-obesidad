@@ -3,6 +3,7 @@ if (!require("BiocManager", quietly = TRUE)) install.packages("BiocManager")
 BiocManager::install(c("tximport", "DESeq2", "EnhancedVolcano"))
 install.packages(c("ggplot2", "pheatmap", "ggrepel"))
 
+#Cargar librerías
 library(tximport)
 library(DESeq2)
 library(ggplot2)
