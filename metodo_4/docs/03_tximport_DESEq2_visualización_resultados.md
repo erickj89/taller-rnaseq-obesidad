@@ -137,7 +137,7 @@ ggplot(pca_data, aes(PC1, PC2, colour = condicion, label = name)) +
   theme_bw(base_size = 14)
 ```
 
-<img src="03_tximport_DESEq2_visualización_resultados_files/figure-gfm/pca-1.png" alt="" style="display: block; margin: auto;" />
+<img src="figuras/pca-1.png" alt="" style="display: block; margin: auto;" />
 
 # Resultados de expresión diferencial
 
@@ -178,7 +178,7 @@ hist(res$pvalue[res$baseMean > 1], breaks = 20,
      main = "Distribución de p-valores", xlab = "p-valor")
 ```
 
-<img src="03_tximport_DESEq2_visualización_resultados_files/figure-gfm/histograma-1.png" alt="" style="display: block; margin: auto;" />
+<img src="figuras/histograma-1.png" alt="" style="display: block; margin: auto;" />
 
 ## Tabla de resultados y DEGs
 
@@ -254,7 +254,7 @@ abline(h = c(-0.58, 0.58), col = "red", lty = 2, lwd = 2)
 abline(h = 0, col = "grey40", lty = 1)
 ```
 
-<img src="03_tximport_DESEq2_visualización_resultados_files/figure-gfm/maplot-1.png" alt="" style="display: block; margin: auto;" />
+<img src="figuras/maplot-1.png" alt="" style="display: block; margin: auto;" />
 
 ## Volcano plot con DEGs coloreados
 
@@ -295,7 +295,7 @@ ggplot(vol, aes(log2FoldChange, -log10(padj), colour = categoria, label = Gene))
         legend.position = "right")
 ```
 
-<img src="03_tximport_DESEq2_visualización_resultados_files/figure-gfm/volcano2-1.png" alt="" style="display: block; margin: auto;" />
+<img src="figuras/volcano2-1.png" alt="" style="display: block; margin: auto;" />
 
 ## Heatmap de DEGs
 
@@ -321,7 +321,7 @@ pheatmap(mat_deg,
          main = "DEGs: Obeso1 vs Normopeso")
 ```
 
-<img src="03_tximport_DESEq2_visualización_resultados_files/figure-gfm/heatmap-1.png" alt="" style="display: block; margin: auto;" />
+<img src="figuras/heatmap-1.png" alt="" style="display: block; margin: auto;" />
 
 # Conteos normalizados por persona y gen
 
@@ -378,7 +378,7 @@ pheatmap(mat,
          main = "Conteos normalizados por persona y gen (DESeq2)")
 ```
 
-<img src="03_tximport_DESEq2_visualización_resultados_files/figure-gfm/pheatmap_conteos-1.png" alt="" style="display: block; margin: auto;" />
+<img src="figuras/pheatmap_conteos-1.png" alt="" style="display: block; margin: auto;" />
 
 # Interpretación biológica y limitaciones del estudio
 
