@@ -54,3 +54,4 @@ Hiperfagia y aumento del apetito aparecen en las dos listas porque ambas forman 
 * Frente al genoma, el enriquecimiento refleja en parte la selección del panel; no es una validación independiente.
 * Panel simulado de 37 genes, 2 frente a 3 muestras y grupo confundido con la edad.
 * Las bases de datos describen asociaciones conocidas; no demuestran un mecanismo causal.
+* Aunque los términos estén ordenados y corregidos por significación (FDR), algunos dependen de uno o dos genes de la lista. Además, muchos términos se solapan y no son hallazgos independientes (se pued rvisar cada termino con intersection en g:Profiler, Genes en Enrichr).
