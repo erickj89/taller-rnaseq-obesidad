@@ -1,4 +1,4 @@
-### Cuantificación con Salmon
+### 2. Cuantificación con Salmon
 
 Salmon estima la abundancia de cada transcrito a partir de las lecturas, sin necesidad de generar antes los BAM.
 

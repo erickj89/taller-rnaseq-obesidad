@@ -1,4 +1,4 @@
-# Pipeline de control de calidad, mapeo y evaluación de lecturas
+# 1. Pipeline de control de calidad, mapeo y evaluación de lecturas
 
 Flujo de trabajo en shell para el control de calidad de lecturas RNAseq (FASTQ), su alineamiento contra una secuencia de referencia con HISAT2, la conversión a BAM y la evaluación de la calidad del mapeo.
 
@@ -157,4 +157,5 @@ multiqc /home/monge/Actividad2/BAM/Sorted/Quality -o multiqc_out
 ## Autor
 
 IvanML93, [@IvanML93](https://github.com/IvanML93)
+
 

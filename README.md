@@ -61,7 +61,7 @@ Análisis común a las metodologías, a partir de los 9 genes diferencialmente e
 
 ## Análisis comparativo
 
-Se estudiarán las diferencias relacionadas con:
+Se estudiaron las diferencias relacionadas con:
 
 - El procesamiento y la validación de los FASTQ.
 - Las herramientas de alineamiento y cuantificación.
@@ -82,4 +82,4 @@ Datos simulados de un panel preseleccionado de 37 genes, con 2 frente a 3 muestr
 - `metodo_3/`: análisis Salmon + edgeR.
 - `metodo_4/`: análisis Salmon + DESeq2 sin ajuste.
 - `interpretacion_funcional/`: enriquecimiento funcional, red STRING y vía leptina-melanocortina.
-- `comparacion/`: análisis conjunto de las diferencias metodológicas y estadísticas.
+- [comparativa.md](comparativa.md): análisis comparativo, discusión, conclusiones y referencias bibliográficas.
